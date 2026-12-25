@@ -1,5 +1,8 @@
+from collections.abc import Iterable
+
+
 class TStr:
-    def __init__(self, chars=()) -> None:
+    def __init__(self, chars: str | tuple[str, ...] = ()) -> None:
         self.chars = chars if type(chars) == tuple else tuple(chars)
 
     def __len__(self) -> int:
@@ -11,7 +14,7 @@ class TStr:
     def __repr__(self) -> str:
         return f'{type(self).__name__}("{self}")'
 
-    def __add__(self, s) -> 'TStr':
+    def __add__(self, s: 'TStr') -> 'TStr':
         return TStr(self.chars + s.chars)
 
     def __mul__(self, n: int) -> 'TStr':
@@ -21,6 +24,8 @@ class TStr:
         return TStr(n * self.chars)
 
     def __eq__(self, x: object) -> bool:
+        if not isinstance(x, TStr):
+            return NotImplemented
         return self.chars == x.chars
 
     def __lt__(self, x: 'TStr') -> bool:
@@ -32,7 +37,7 @@ class TStr:
     def __hash__(self) -> int:
         return hash(self.chars)
 
-    def __getitem__(self, i: int) -> 'TStr':
+    def __getitem__(self, i: int | slice) -> 'TStr':
         return TStr(self.chars[i])
 
     def find(self, x: 'TStr') -> int:
@@ -45,16 +50,22 @@ class TStr:
         return self[:len(prefix)] == prefix
 
     def endswith(self, suffix: 'TStr') -> bool:
-        return self[-len(suffix):] == suffix
+        return len(suffix) == 0 or self[-len(suffix):] == suffix
 
     def replace(self, old: 'TStr', new: 'TStr') -> 'TStr':
+        if len(old) == 0:
+            chars = list(new.chars)
+            for ch in self.chars:
+                chars.append(ch)
+                chars.extend(new.chars)
+            return TStr(tuple(chars))
         k = self.find(old)
         return self[:k] + new + self[k + len(old):].replace(old, new) if k >= 0 else self
 
-    def join(self, sequence) -> 'TStr':
+    def join(self, sequence: Iterable['TStr']) -> 'TStr':
         res: list[str] = []
-        for word in sequence:
-            if res:
+        for i, word in enumerate(sequence):
+            if i:
                 res.extend(self.chars)
 
             res.extend(word.chars)
@@ -66,14 +77,14 @@ class TStr:
 Теперь рассмотрим как реализовать метод join. Хотим чтобы заработал следующий код:
 '''
 
-space = TStr(' ')
-words = [TStr('hello'), TStr('my'), TStr('dear'), TStr('friend')]
+if __name__ == '__main__':
+    space = TStr(' ')
+    words = [TStr('hello'), TStr('my'), TStr('dear'), TStr('friend')]
 
-print(repr(space.join(words)))
-print(repr(space.join([TStr('hello')])))
-print(repr(space.join([])))
-
-print(repr(TStr(':').join([TStr('hello')] * 5)))
+    print(repr(space.join(words)))
+    print(repr(space.join([TStr('hello')])))
+    print(repr(space.join([])))
+    print(repr(TStr(':').join([TStr('hello')] * 5)))
 
 '''
 Output:
@@ -87,9 +98,9 @@ TStr("hello:hello:hello:hello:hello")
 Метод join аккумулирует все символы в списке res (имеет тип: list[str]), 
 который в конце конвертируется в tuple и передаётся в конструктор TStr:
 
-Тут у нас проблема, поскольку __init__ ожидает строку, а не tuple. Исправляем __init__:
+Конструктор принимает строку или кортеж. Оптимизируем __init__, сохраняя кортеж напрямую:
 
-    def __init__(self, chars: str | tuple[str] = ()) -> None:
+    def __init__(self, chars: str | tuple[str, ...] = ()) -> None:
         self.chars = chars if type(chars) == tuple else tuple(chars)
 
 Поясним, во время исполнения вызова метода: space.join(words), в цикле for, self -- это space, sequence -- это words, а ch -- это элементы words.
