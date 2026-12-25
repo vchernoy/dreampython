@@ -217,15 +217,16 @@ Code in https://onlinegdb.com/eMH7atQTP
 
 Problem: Given a nested dictionary, in which each value is either a word or another dictionary (of the same type).
 
-Write a function that finds all unique words in this dictionary.
+Write a function that finds words that occur exactly once in the entire nested dictionary (not merely the set of distinct words).
 ```py
-def find_unique(d: dict) -> set[str]
+def find_unique(d: dict) -> set[str]:
+    ...
 ```
 Examples:
-* Input: `{1: hello, 2: hi, 3: hi}` \
-Output: `{hello}`
-* Input: `{10: hello, 20: hi, 30: {2: hi, 7:you}}` \
-Output: `{hello, you}`
+* Input: `{1: 'hello', 2: 'hi', 3: 'hi'}` \
+Output: `{'hello'}`
+* Input: `{10: 'hello', 20: 'hi', 30: {2: 'hi', 7: 'you'}}` \
+Output: `{'hello', 'you'}`
 
 The solution consists of two parts:
 1. Find all words in this data structure.

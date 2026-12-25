@@ -135,9 +135,9 @@ we use
 ```
 or
 ```py
-        squares.extend(num**2)
+        squares.extend([num**2])
 ```
-then the execution time would be the same as for append (in example 2).
+then each operation still takes amortized O(1), and the entire loop takes O(n), just as with append (in example 2). Actual execution time can differ because of constant overhead.
 
 EXAMPLE 4
 
