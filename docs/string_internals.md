@@ -43,7 +43,7 @@
 
 ```py
 class TStr:
-    def __init__(self, chars: str = '') -> None:
+    def __init__(self, chars: str | tuple[str, ...] = '') -> None:
         self.chars = tuple(chars)
 
     def __len__(self) -> int:
@@ -120,7 +120,7 @@ Code: [OnlineGDB](https://onlinegdb.com/PEyCCALh0)
 
 ```py
 class TStr:
-    def __init__(self, chars: str = '') -> None:
+    def __init__(self, chars: str | tuple[str, ...] = '') -> None:
         self.chars = tuple(chars)
 
     def __len__(self) -> int:
@@ -160,7 +160,7 @@ Output:
 Следующие методы необходимы для слияния строк (concatenation) и повторения (repetition).
 
 ```py
-    def __add__(self, s) -> 'TStr':
+    def __add__(self, s: 'TStr') -> 'TStr':
         return TStr(self.chars + s.chars)
 
     def __mul__(self, n: int) -> 'TStr':
@@ -196,6 +196,8 @@ World!World!World!
 
 ```py
     def __eq__(self, x: object) -> bool:
+        if not isinstance(x, TStr):
+            return NotImplemented
         return self.chars == x.chars
 
     def __lt__(self, x: 'TStr') -> bool:
@@ -246,7 +248,7 @@ Output:
 {TStr("Hello"), TStr("World!")}
 ```
 
-Попробуйте использовать TStr как ключи в `dict` — должно работать.
+Кортеж неизменяем, но атрибут chars в этом учебном классе можно переприсвоить; этого нельзя делать, пока объект используется как ключ словаря. Попробуйте использовать TStr как ключи в `dict` — должно работать.
 А потом уберите `__hash__`, что будет?
 
 ### `TStr[i]`, `TStr[beg:end:step]`, iteration over `TStr`
@@ -254,7 +256,7 @@ Output:
 Теперь предоставим доступ к отдельным символам по индексу, как это позволяют стандартные строки:
 
 ```py
-    def __getitem__(self, i: int) -> 'TStr':
+    def __getitem__(self, i: int | slice) -> 'TStr':
         return TStr(self.chars[i])
 ```
 
@@ -329,7 +331,7 @@ Code: [OnlineGDB](https://onlinegdb.com/2ohZlESkI_)
 
 ```py
 class TStr:
-    def __init__(self, chars: str = '') -> None:
+    def __init__(self, chars: str | tuple[str, ...] = '') -> None:
         self.chars = tuple(chars)
 
     def __len__(self) -> int:
@@ -341,7 +343,7 @@ class TStr:
     def __repr__(self) -> str:
         return f'{type(self).__name__}("{self}")'
 
-    def __add__(self, s) -> 'TStr':
+    def __add__(self, s: 'TStr') -> 'TStr':
         return TStr(self.chars + s.chars)
 
     def __mul__(self, n: int) -> 'TStr':
@@ -351,6 +353,8 @@ class TStr:
         return TStr(n * self.chars)
 
     def __eq__(self, x: object) -> bool:
+        if not isinstance(x, TStr):
+            return NotImplemented
         return self.chars == x.chars
 
     def __lt__(self, x: 'TStr') -> bool:
@@ -362,7 +366,7 @@ class TStr:
     def __hash__(self) -> int:
         return hash(self.chars)
 
-    def __getitem__(self, i: int) -> 'TStr':
+    def __getitem__(self, i: int | slice) -> 'TStr':
         return TStr(self.chars[i])
 ```
 
@@ -440,7 +444,7 @@ startswith & endswith
         return self[:len(prefix)] == prefix
 
     def endswith(self, suffix: 'TStr') -> bool:
-        return self[-len(suffix):] == suffix
+        return len(suffix) == 0 or self[-len(suffix):] == suffix
 ```
 
 И проверим:
@@ -473,10 +477,18 @@ True
 
 ### `s.replace(old, new)`
 
+Пустую строку поиска обрабатываем отдельно: вставляем замену перед первым символом, между символами и после последнего. В этом учебном рекурсивном варианте при большом числе совпадений возможен RecursionError, в отличие от встроенного str.replace.
+
 Метод `replace` реализован через рекурсию, получаем очень простой код:
 
 ```py
     def replace(self, old: 'TStr', new: 'TStr') -> 'TStr':
+        if len(old) == 0:
+            chars = list(new.chars)
+            for ch in self.chars:
+                chars.append(ch)
+                chars.extend(new.chars)
+            return TStr(tuple(chars))
         k = self.find(old)
         return self[:k] + new + self[k+len(old):].replace(old, new) if k >= 0 else self
 ```
@@ -503,7 +515,7 @@ Code: [OnlineGDB](https://onlinegdb.com/0CqoCkOm-)
 
 ```py
 class TStr:
-    def __init__(self, chars: str = '') -> None:
+    def __init__(self, chars: str | tuple[str, ...] = '') -> None:
         self.chars = tuple(chars)
 
     def __len__(self) -> int:
@@ -515,7 +527,7 @@ class TStr:
     def __repr__(self) -> str:
         return f'{type(self).__name__}("{self}")'
 
-    def __add__(self, s) -> 'TStr':
+    def __add__(self, s: 'TStr') -> 'TStr':
         return TStr(self.chars + s.chars)
 
     def __mul__(self, n: int) -> 'TStr':
@@ -525,6 +537,8 @@ class TStr:
         return TStr(n * self.chars)
 
     def __eq__(self, x: object) -> bool:
+        if not isinstance(x, TStr):
+            return NotImplemented
         return self.chars == x.chars
 
     def __lt__(self, x: 'TStr') -> bool:
@@ -536,7 +550,7 @@ class TStr:
     def __hash__(self) -> int:
         return hash(self.chars)
 
-    def __getitem__(self, i: int) -> 'TStr':
+    def __getitem__(self, i: int | slice) -> 'TStr':
         return TStr(self.chars[i])
 
     def find(self, x: 'TStr') -> int:
@@ -549,9 +563,15 @@ class TStr:
         return self[:len(prefix)] == prefix
 
     def endswith(self, suffix: 'TStr') -> bool:
-        return self[-len(suffix):] == suffix
+        return len(suffix) == 0 or self[-len(suffix):] == suffix
 
     def replace(self, old: 'TStr', new: 'TStr') -> 'TStr':
+        if len(old) == 0:
+            chars = list(new.chars)
+            for ch in self.chars:
+                chars.append(ch)
+                chars.extend(new.chars)
+            return TStr(tuple(chars))
         k = self.find(old)
         return self[:k] + new + self[k+len(old):].replace(old, new) if k >= 0 else self
 ```
@@ -578,14 +598,20 @@ TStr("")
 TStr("hello:hello:hello:hello:hello")
 ```
 
+Перед добавлением методов импортируем `Iterable`.
+
+```py
+from collections.abc import Iterable
+```
+
 Метод `join` аккумулирует все символы в списке `res` (имеет тип: `list[str]`),
 который в конце конвертируется в tuple и передаётся в конструктор TStr:
 
 ```py
     def join(self, sequence: Iterable['TStr']) -> 'TStr':
         res: list[str] = []
-        for word in sequence:
-            if res:
+        for i, word in enumerate(sequence):
+            if i:
                 res.extend(self.chars)
 
             res.extend(word.chars)
@@ -593,12 +619,12 @@ TStr("hello:hello:hello:hello:hello")
         return TStr(tuple(res))
 ```
 
-[code snippet](https://github.com/vchernoy/dreampython/blob/f310f4678e5bbacb72541d19a9104835a268210c/string_internals/tstr.py#LL54C1-L63C1)
+[code snippet](../string_internals/tstr.py)
 
-Тут у нас проблема, поскольку `__init__` ожидает строку, а не tuple. Исправляем `__init__`:
+Конструктор уже принимает кортеж; теперь оптимизируем его, сохраняя кортеж без повторного преобразования:
 
 ```py
-    def __init__(self, chars: str | tuple[str] = ()) -> None:
+    def __init__(self, chars: str | tuple[str, ...] = ()) -> None:
         self.chars = chars if type(chars) == tuple else tuple(chars)
 ```
 
@@ -618,11 +644,12 @@ TStr("hello:hello:hello:hello:hello")
 
 ```py
 import itertools
+from collections.abc import Iterator
 ```
 
 ```py
-   def join21(self, sequence: Iterable['TStr']) -> 'TStr':
-        def yield_chars():
+    def join(self, sequence: Iterable['TStr']) -> 'TStr':
+        def yield_chars() -> Iterator[tuple[str, ...]]:
             for word in sequence:
                 yield self.chars
                 yield word.chars

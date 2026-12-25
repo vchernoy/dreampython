@@ -43,7 +43,7 @@ Let's start by defining the TStr class, introducing a constructor (`__init__`) a
 
 ```py
 class TStr:
-    def __init__(self, chars: str = '') -> None:
+    def __init__(self, chars: str | tuple[str, ...] = '') -> None:
         self.chars = tuple(chars)
 
     def __len__(self) -> int:
@@ -69,7 +69,7 @@ Output:
 0
 ```
 
-Unfortunately, attempting to print TStr objects using print will fail:
+Without a custom string representation, printing TStr objects uses the default object representation:
 
 ```py
 s = TStr('Hello')
@@ -120,7 +120,7 @@ In part 1, we started implementing the TStr class (strings) based on tuples (tup
 
 ```py
 class TStr:
-    def __init__(self, chars: str = '') -> None:
+    def __init__(self, chars: str | tuple[str, ...] = '') -> None:
         self.chars = tuple(chars)
 
     def __len__(self) -> int:
@@ -160,7 +160,7 @@ Output:
 The following methods are necessary for string concatenation and repetition.
 
 ```py
-    def __add__(self, s) -> 'TStr':
+    def __add__(self, s: 'TStr') -> 'TStr':
         return TStr(self.chars + s.chars)
 
     def __mul__(self, n: int) -> 'TStr':
@@ -195,6 +195,8 @@ Want to compare TStr objects, as regular strings allow? Want to sort lists of TS
 
 ```py
     def __eq__(self, x: object) -> bool:
+        if not isinstance(x, TStr):
+            return NotImplemented
         return self.chars == x.chars
 
     def __lt__(self, x: 'TStr') -> bool:
@@ -241,7 +243,7 @@ Output:
 {TStr("Hello"), TStr("World!")}
 ```
 
-Try using TStr as keys in `dict` — it should work.
+Try using TStr as keys in `dict` — it should work. The tuple itself is immutable, but this teaching class still lets callers reassign `chars`; do not do so while an instance is used as a key.
 And then remove `__hash__`, what happens?
 
 ### `TStr[i]`, `TStr[beg:end:step]`, iteration over `TStr`
@@ -249,7 +251,7 @@ And then remove `__hash__`, what happens?
 Now let's provide access to individual characters by index, as standard strings allow:
 
 ```py
-    def __getitem__(self, i: int) -> 'TStr':
+    def __getitem__(self, i: int | slice) -> 'TStr':
         return TStr(self.chars[i])
 ```
 
@@ -324,7 +326,7 @@ In parts 1 and 2, we implemented part of the TStr class:
 
 ```py
 class TStr:
-    def __init__(self, chars: str = '') -> None:
+    def __init__(self, chars: str | tuple[str, ...] = '') -> None:
         self.chars = tuple(chars)
 
     def __len__(self) -> int:
@@ -336,7 +338,7 @@ class TStr:
     def __repr__(self) -> str:
         return f'{type(self).__name__}("{self}")'
 
-    def __add__(self, s) -> 'TStr':
+    def __add__(self, s: 'TStr') -> 'TStr':
         return TStr(self.chars + s.chars)
 
     def __mul__(self, n: int) -> 'TStr':
@@ -346,6 +348,8 @@ class TStr:
         return TStr(n * self.chars)
 
     def __eq__(self, x: object) -> bool:
+        if not isinstance(x, TStr):
+            return NotImplemented
         return self.chars == x.chars
 
     def __lt__(self, x: 'TStr') -> bool:
@@ -357,7 +361,7 @@ class TStr:
     def __hash__(self) -> int:
         return hash(self.chars)
 
-    def __getitem__(self, i: int) -> 'TStr':
+    def __getitem__(self, i: int | slice) -> 'TStr':
         return TStr(self.chars[i])
 ```
 
@@ -435,7 +439,7 @@ Let's add methods:
         return self[:len(prefix)] == prefix
 
     def endswith(self, suffix: 'TStr') -> bool:
-        return self[-len(suffix):] == suffix
+        return len(suffix) == 0 or self[-len(suffix):] == suffix
 ```
 
 And check:
@@ -468,10 +472,16 @@ True
 
 ### `s.replace(old, new)`
 
-The `replace` method is implemented through recursion, we get very simple code:
+The `replace` method is implemented through recursion for a nonempty search string. An empty search string needs separate handling: insert the replacement before, between, and after characters. This teaching implementation may reach Python's recursion limit for many matches; built-in `str.replace` does not have that recursive limitation:
 
 ```py
     def replace(self, old: 'TStr', new: 'TStr') -> 'TStr':
+        if len(old) == 0:
+            chars = list(new.chars)
+            for ch in self.chars:
+                chars.append(ch)
+                chars.extend(new.chars)
+            return TStr(tuple(chars))
         k = self.find(old)
         return self[:k] + new + self[k+len(old):].replace(old, new) if k >= 0 else self
 ```
@@ -498,7 +508,7 @@ In previous parts, part of the TStr class (strings based on tuples) was implemen
 
 ```py
 class TStr:
-    def __init__(self, chars: str = '') -> None:
+    def __init__(self, chars: str | tuple[str, ...] = '') -> None:
         self.chars = tuple(chars)
 
     def __len__(self) -> int:
@@ -510,7 +520,7 @@ class TStr:
     def __repr__(self) -> str:
         return f'{type(self).__name__}("{self}")'
 
-    def __add__(self, s) -> 'TStr':
+    def __add__(self, s: 'TStr') -> 'TStr':
         return TStr(self.chars + s.chars)
 
     def __mul__(self, n: int) -> 'TStr':
@@ -520,6 +530,8 @@ class TStr:
         return TStr(n * self.chars)
 
     def __eq__(self, x: object) -> bool:
+        if not isinstance(x, TStr):
+            return NotImplemented
         return self.chars == x.chars
 
     def __lt__(self, x: 'TStr') -> bool:
@@ -531,7 +543,7 @@ class TStr:
     def __hash__(self) -> int:
         return hash(self.chars)
 
-    def __getitem__(self, i: int) -> 'TStr':
+    def __getitem__(self, i: int | slice) -> 'TStr':
         return TStr(self.chars[i])
 
     def find(self, x: 'TStr') -> int:
@@ -544,9 +556,15 @@ class TStr:
         return self[:len(prefix)] == prefix
 
     def endswith(self, suffix: 'TStr') -> bool:
-        return self[-len(suffix):] == suffix
+        return len(suffix) == 0 or self[-len(suffix):] == suffix
 
     def replace(self, old: 'TStr', new: 'TStr') -> 'TStr':
+        if len(old) == 0:
+            chars = list(new.chars)
+            for ch in self.chars:
+                chars.append(ch)
+                chars.extend(new.chars)
+            return TStr(tuple(chars))
         k = self.find(old)
         return self[:k] + new + self[k+len(old):].replace(old, new) if k >= 0 else self
 ```
@@ -573,14 +591,20 @@ TStr("")
 TStr("hello:hello:hello:hello:hello")
 ```
 
+Import `Iterable` before adding methods to the class.
+
+```py
+from collections.abc import Iterable
+```
+
 The `join` method accumulates all characters in the `res` list (has type: `list[str]`),
 which is finally converted to a tuple and passed to the TStr constructor:
 
 ```py
     def join(self, sequence: Iterable['TStr']) -> 'TStr':
         res: list[str] = []
-        for word in sequence:
-            if res:
+        for i, word in enumerate(sequence):
+            if i:
                 res.extend(self.chars)
 
             res.extend(word.chars)
@@ -588,12 +612,12 @@ which is finally converted to a tuple and passed to the TStr constructor:
         return TStr(tuple(res))
 ```
 
-[code snippet](https://github.com/vchernoy/dreampython/blob/f310f4678e5bbacb72541d19a9104835a268210c/string_internals/tstr.py#LL54C1-L63C1)
+[code snippet](../string_internals/tstr.py)
 
-Here we have a problem, since `__init__` expects a string, not a tuple. Let's fix `__init__`:
+Our constructor already accepts a tuple; here we can optimize it by reusing a tuple directly instead of converting it again:
 
 ```py
-    def __init__(self, chars: str | tuple[str] = ()) -> None:
+    def __init__(self, chars: str | tuple[str, ...] = ()) -> None:
         self.chars = chars if type(chars) == tuple else tuple(chars)
 ```
 
@@ -613,11 +637,12 @@ The following version uses a generator (the `yield_chars` function):
 
 ```py
 import itertools
+from collections.abc import Iterator
 ```
 
 ```py
-   def join21(self, sequence: Iterable['TStr']) -> 'TStr':
-        def yield_chars():
+    def join(self, sequence: Iterable['TStr']) -> 'TStr':
+        def yield_chars() -> Iterator[tuple[str, ...]]:
             for word in sequence:
                 yield self.chars
                 yield word.chars
