@@ -41,6 +41,8 @@ print(f'{monthly_rate=:.3%}')
 mortgage_term = 30
 amortization_term = mortgage_term * 12
 ```
+Here we interpret the annual rate as an effective annual rate. A nominal annual mortgage rate with monthly payments is normally converted as annual_rate / 12 instead; the results here intentionally use the effective-rate convention.
+
 Output:
 ```
 mortgage_rate=5.0%
@@ -55,7 +57,7 @@ print(f'{monthly_principle=}')
 print(f'{monthly_payment=}')
 ```
 Output:
-```py
+```text
 monthly_interest=$1,629.65
 monthly_principle=$490.57
 monthly_payment=$2,120.22
@@ -66,19 +68,19 @@ Again magic: prices are formatted correctly!
 
 Here's the missing function for calculating loan payments:
 ```py
-def payment(balance: Dollar, term: int, rate: float) -> tuple[Dollar, Dollar]:
+def payment(balance: "Dollar", term: int, rate: float) -> tuple["Dollar", "Dollar"]:
     interest = balance * rate
-    principle = interest / ((1 + rate) ** term - 1)
+    principle = balance / term if rate == 0 else interest / ((1 + rate) ** term - 1)
 
     return interest, principle
 ```
 Calculates using known formulas and returns a pair (tuple): interest payment and loan repayment. Together we get the (monthly) payment. Actually, this function doesn't care whether we're talking about months or years. It uses abstract: balance, term, rate!
 Simplifying, suppose the loan balance is $400K, annual interest: 5%, loan for 30 years, then the function payment($400,000, 30, 5%) will calculate:
-```py
+```text
 interest = $400,000 * 5% = $20,000
-principle = $20,000 / (1.05^30 - 1) = $6,020
+principal = $20,000 / (1.05^30 - 1) ≈ $6,020.57
 ```
-Total payment (per year): $5,000 + $1,505 = $26,020.
+Total payment (per year): $20,000 + $6,020.57 = $26,020.57.
 
 In terms of whole years, the answer won't be quite correct. It would be more correct to recalculate by months. That's exactly why we call this function as payment($400,000, 12*30, 0.407%).
 Note that the function has type annotations and for balance the Dollar type is specified, which we haven't defined anywhere yet.
@@ -87,7 +89,7 @@ Note that the function has type annotations and for balance the Dollar type is s
 
 Dollar ⏤ is a class that inherits all fields and properties from another type collections.namedtuple. We could do without inheritance, but namedtuple is a very useful type that you should get acquainted with.
 
-The namedtuple type allows defining named tuples. Dollar ⏤ is exactly a tuple of just one, but named component: amount. Like regular tuples, namedtuple is also immutable ⏤ another useful property.
+The namedtuple factory allows defining named tuple classes. Dollar ⏤ is exactly a tuple of just one, but named component: amount. Like regular tuples, namedtuple is also immutable ⏤ another useful property.
 
 Of course we can use namedtuple directly, for example like this:
 ```py
@@ -104,7 +106,7 @@ This allows writing such code: Dollar(500) * 10 ⏤ we get: Dollar(5000).
 * The `__add__()` method allows writing such code: Dollar(500) + Dollar(80) ⏤ we get: Dollar(580).
 
 * The `__truediv__()` method allows calculating:
-```py
+```text
 Dollar(500) / Dollar(10) = 50 or
 Dollar(500) / 50 = Dollar(10).
 ```
@@ -112,13 +114,14 @@ Dollar(500) / 50 = Dollar(10).
 
 ```py
 from collections import namedtuple
+from typing import Union
 ```
 ```py
 class Dollar(namedtuple('Dollar', 'amount', defaults=(1,))):
     def __mul__(self, other: Union[int, float]) -> 'Dollar':
         return Dollar(self.amount * other)
 
-    def __truediv__(self, other: Union[int, float, 'Dollar']) -> 'Dollar':
+    def __truediv__(self, other: Union[int, float, 'Dollar']) -> Union[float, 'Dollar']:
         return self.amount / other.amount \
         if type(other) == Dollar \
         else Dollar(self.amount / other)
@@ -169,7 +172,7 @@ import fastapi
 app = fastapi.FastAPI()
 
 @app.get("/")
-def read_root():
+def read_root() -> str:
     return 'loan calculator'
 ```
 The `@app.get("/")` decorator sets up a remote call endpoint for the read_root() function, which simply returns a string (nothing fancy!).
@@ -223,7 +226,7 @@ loan_payments = LoanPayments(
     interest=1000,
     principle=2000,
     paid=1000+2000,
-    balance_left=100000 - 3000,
+    balance_left=100000 - 2000,
     payments_done=1,
 )
 ```
@@ -233,10 +236,13 @@ def payment(balance: float, term: int, rate: float, payments: int = 1) -> LoanPa
 
     print(f'payment({balance=}, {term=}, {rate=}: {payments=})')
 
+    if term <= 0 or not 0 <= payments <= term or balance < 0 or rate < 0:
+        raise ValueError("invalid loan parameters")
+
     total_interest, total_principle = 0, 0
     for _ in range(payments):
         interest = balance * rate
-        principle = interest / ((1 + rate) ** term - 1)
+        principle = balance / term if rate == 0 else interest / ((1 + rate) ** term - 1)
 
         total_interest += interest
         total_principle += principle
@@ -261,13 +267,18 @@ Input parameters for the function:
 Add API:
 ```py
 @app.get("/amortization_loan/")
-def amortization_loan(balance: float, months_left: int, annual_rate: float, months_to_pay: int = 1):
+def amortization_loan(
+    balance: float, months_left: int, annual_rate: float, months_to_pay: int = 1
+) -> dict[str, dict[str, float | int]]:
+    if (months_left <= 0 or not 0 <= months_to_pay <= months_left
+            or balance < 0 or annual_rate < 0):
+        raise fastapi.HTTPException(status_code=422, detail="invalid loan parameters")
 
     annual_rate *= 0.01
     rate = (1 + annual_rate) ** (1 / 12) - 1
 
     monthly = payment(balance, months_left, rate, 1)
-    annual = payment(balance, months_left, rate, 12)
+    annual = payment(balance, months_left, rate, min(12, months_left))
     total = payment(balance, months_left, rate, months_left)
     paid = payment(balance, months_left, rate, months_to_pay)
 

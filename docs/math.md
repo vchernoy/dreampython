@@ -135,7 +135,7 @@ def squares_of2(nums: list[float]) -> list[float]:
 ```
 или
 ```py
-        squares.extend(num**2)
+        squares.extend([num**2])
 ```
 то время работы было бы таким же как и для append (в примере 2).
 

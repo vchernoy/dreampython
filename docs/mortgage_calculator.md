@@ -41,6 +41,8 @@ print(f'{monthly_rate=:.3%}')
 mortgage_term = 30
 amortization_term = mortgage_term * 12
 ```
+Здесь годовая ставка понимается как эффективная годовая ставка. Номинальную годовую ставку по ипотеке с ежемесячными платежами обычно делят на 12; в этом примере намеренно используется эффективная ставка.
+
 Output:
 ```
 mortgage_rate=5.0%
@@ -55,7 +57,7 @@ print(f'{monthly_principle=}')
 print(f'{monthly_payment=}')
 ```
 Output:
-```py
+```text
 monthly_interest=$1,629.65
 monthly_principle=$490.57
 monthly_payment=$2,120.22
@@ -66,19 +68,19 @@ monthly_payment=$2,120.22
 
 А вот и недостающая функция подсчёта выплат по ссуде:
 ```py
-def payment(balance: Dollar, term: int, rate: float) -> tuple[Dollar, Dollar]:
+def payment(balance: "Dollar", term: int, rate: float) -> tuple["Dollar", "Dollar"]:
     interest = balance * rate
-    principle = interest / ((1 + rate) ** term - 1)
+    principle = balance / term if rate == 0 else interest / ((1 + rate) ** term - 1)
 
     return interest, principle
 ```
 Считает по известным формулам и возвращает пару (tuple): оплата процентов и возврат ссуды. В сумме получим (месячный) платёж. На самом деле, этой функции всё равно, речь про месяцы или года. Используются абстрактные: balance, term, rate!
 Упрощая, допустим баланс по ссуде $400К, годовой процент: 5%, ссуда на 30 лет, то функция payment($400,000, 30, 5%) посчитает:
-```py
+```text
 interest = $400,000 * 5% = $20,000
-principle = $20,000 / (1.05^30 - 1) = $6,020
+principal = $20,000 / (1.05^30 - 1) ≈ $6,020.57
 ```
-Общий платёж (за год): $5,000 + $1,505 = $26,020.
+Общий платёж (за год): $20,000 + $6,020.57 = $26,020.57.
 
 В терминах целых годов, ответ будет не совсем верный. Более правильным будет сделать пересчёт по месяцам. Именно поэтому вы вызываем эту функцию как payment($400,000, 12*30, 0.407%).
 Заметим, что функция имеет аннотацию к типам и для balance указан тип Dollar, который мы пока нигде не определили.
@@ -87,7 +89,7 @@ principle = $20,000 / (1.05^30 - 1) = $6,020
 
 Dollar ⏤ это класс, который наследует все поля и свойства другого типа collections.namedtuple. Можно и без наследования обойтись, но namedtuple является очень полезным типом, с которым следует познакомиться.
 
-Тип namedtuple позволяет определить наименованные кортежи. Как раз Dollar ⏤ это кортеж из всего одной, но именованной компоненты: amount. Как и обычные tuple, namedtuple тоже является неизменяемым ⏤ ещё одно полезное свойство.
+Функция namedtuple позволяет определить класс именованных кортежей. Как раз Dollar ⏤ это кортеж из всего одной, но именованной компоненты: amount. Как и обычные tuple, namedtuple тоже является неизменяемым ⏤ ещё одно полезное свойство.
 
 Можно конечно же использовать namedtuple напрямую, например так:
 ```py
@@ -104,7 +106,7 @@ Dollar = namedtuple('Dollar', 'amount', defaults=(1,))
 * Метод `__add__()` позволяет писать такой код: Dollar(500) + Dollar(80) ⏤ получим: Dollar(580).
 
 * Метод `__truediv__()` позволяет считать:
-```py
+```text
 Dollar(500) / Dollar(10) = 50 или
 Dollar(500) / 50 = Dollar(10).
 ```
@@ -112,13 +114,14 @@ Dollar(500) / 50 = Dollar(10).
 
 ```py
 from collections import namedtuple
+from typing import Union
 ```
 ```py
 class Dollar(namedtuple('Dollar', 'amount', defaults=(1,))):
     def __mul__(self, other: Union[int, float]) -> 'Dollar':
         return Dollar(self.amount * other)
 
-    def __truediv__(self, other: Union[int, float, 'Dollar']) -> 'Dollar':
+    def __truediv__(self, other: Union[int, float, 'Dollar']) -> Union[float, 'Dollar']:
         return self.amount / other.amount \
         if type(other) == Dollar \
         else Dollar(self.amount / other)
@@ -169,7 +172,7 @@ import fastapi
 app = fastapi.FastAPI()
 
 @app.get("/")
-def read_root():
+def read_root() -> str:
     return 'loan calculator'
 ```
 Декоратор `@app.get("/")` устанавливает удалённую точку вызова для функции read_root(), которая просто возвращает строку (ничего хитрого!).
@@ -223,7 +226,7 @@ loan_payments = LoanPayments(
     interest=1000,
     principle=2000,
     paid=1000+2000,
-    balance_left=100000 - 3000,
+    balance_left=100000 - 2000,
     payments_done=1,
 )
 ```
@@ -233,10 +236,13 @@ def payment(balance: float, term: int, rate: float, payments: int = 1) -> LoanPa
 
     print(f'payment({balance=}, {term=}, {rate=}: {payments=})')
 
+    if term <= 0 or not 0 <= payments <= term or balance < 0 or rate < 0:
+        raise ValueError("invalid loan parameters")
+
     total_interest, total_principle = 0, 0
     for _ in range(payments):
         interest = balance * rate
-        principle = interest / ((1 + rate) ** term - 1)
+        principle = balance / term if rate == 0 else interest / ((1 + rate) ** term - 1)
 
         total_interest += interest
         total_principle += principle
@@ -261,13 +267,18 @@ def payment(balance: float, term: int, rate: float, payments: int = 1) -> LoanPa
 Добавляем API:
 ```py
 @app.get("/amortization_loan/")
-def amortization_loan(balance: float, months_left: int, annual_rate: float, months_to_pay: int = 1):
+def amortization_loan(
+    balance: float, months_left: int, annual_rate: float, months_to_pay: int = 1
+) -> dict[str, dict[str, float | int]]:
+    if (months_left <= 0 or not 0 <= months_to_pay <= months_left
+            or balance < 0 or annual_rate < 0):
+        raise fastapi.HTTPException(status_code=422, detail="invalid loan parameters")
 
     annual_rate *= 0.01
     rate = (1 + annual_rate) ** (1 / 12) - 1
 
     monthly = payment(balance, months_left, rate, 1)
-    annual = payment(balance, months_left, rate, 12)
+    annual = payment(balance, months_left, rate, min(12, months_left))
     total = payment(balance, months_left, rate, months_left)
     paid = payment(balance, months_left, rate, months_to_pay)
 

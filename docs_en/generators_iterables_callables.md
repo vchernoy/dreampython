@@ -463,7 +463,7 @@ def add(a: int, b: int) -> int: return a + b
 ```
 ```py
 def mk_power_add(k: int) -> typing.Callable[[int, int], int]:
-    def power_k_add(a: int, b: int): return a**k + b**k
+    def power_k_add(a: int, b: int) -> int: return a**k + b**k
     return power_k_add
 ```
 The add function as well as the result of calling mk_power_add(1) — these are examples of functions that simply sum two arguments
@@ -480,7 +480,7 @@ class A:
 ```
 ```py
 class Power:
-    def __init__(self, k: int): self.k = k
+    def __init__(self, k: int) -> None: self.k = k
 
     def add(self, a: int, b: int) -> int: return a**self.k + b**self.k
 ```
@@ -491,14 +491,14 @@ since they implement a special hidden method `__call__`:
 
 ```py
 class Add:
-    def __init__(self):
+    def __init__(self) -> None:
         self.__name__ = f'{type(self).__name__}'
 
     def __call__(self, a: int, b: int) -> int: return a + b
 ```
 ```py
 class MkPowerAdd:
-    def __init__(self, k: int):
+    def __init__(self, k: int) -> None:
         self.k = k
         self.__name__ = f'{type(self).__name__}({self.k})'
 
@@ -509,7 +509,7 @@ Calls `callable(Add())` and `callable(MkPowerAdd(1))` will return True.
 
 In the following example, we take a function with three arguments, in which we fix one argument, we get a partial function with two arguments. Also Callable:
 ```py
-def power_add(a: int, b: int, k: int): return a**k + b**k
+def power_add(a: int, b: int, k: int) -> int: return a**k + b**k
 ```
 Call `callable(functools.partial(power_add, k=1))` will return True.
 
@@ -532,6 +532,7 @@ tab = (
     mk_power_add(k),
     A.add,
     Power(1).add,
+    Add(),
     MkPowerAdd(k),
     power1_add,
 )
@@ -542,18 +543,20 @@ a, b = 12, 5
 ```
 ```py
 for func in tab:
-    print(f'{callable(func)=}, {func.__name__}, {func(12, 5)=}')
+    print(f'{callable(func)=}, func={func.__name__}, {func(a, b)=}')
 ```
 We'll get a table:
-```py
-callable(func)=True, func=<lambda>, func(12, 5)=17
-callable(func)=True, func=add, func(12, 5)=17
-callable(func)=True, func=power_k_add, func(12, 5)=17
-callable(func)=True, func=add, func(12, 5)=17
-callable(func)=True, func=add, func(12, 5)=17
-callable(func)=True, func=Add, func(12, 5)=17
-callable(func)=True, func=MkPowerAdd(1), func(12, 5)=17
-callable(func)=True, func=power1_add, func(12, 5)=17
+```text
+callable(func)=True, func=__add__, func(a, b)=17
+callable(func)=True, func=add, func(a, b)=17
+callable(func)=True, func=<lambda>, func(a, b)=17
+callable(func)=True, func=add, func(a, b)=17
+callable(func)=True, func=power_k_add, func(a, b)=17
+callable(func)=True, func=add, func(a, b)=17
+callable(func)=True, func=add, func(a, b)=17
+callable(func)=True, func=Add, func(a, b)=17
+callable(func)=True, func=MkPowerAdd(1), func(a, b)=17
+callable(func)=True, func=power1_add, func(a, b)=17
 ```
 The code is https://onlinegdb.com/TH9ry84dL
 
