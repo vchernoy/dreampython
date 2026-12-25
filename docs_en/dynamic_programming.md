@@ -4,72 +4,77 @@
 
 What do all these functions do?
 ```py
-def N(n):
+def N(n: int) -> int:
     return N(n-1) + 1 if n > 0 else N(n+1) - 1 if n < 0 else 0
 ```
 ```py
-def X(n):
+def X(n: int) -> str:
     return X(n-1) + 'x' if n > 0 else ''
 ```
 ```py
-def S(n):
+def S(n: int) -> int:
     return S(n-1) + n if n > 0 else 0
 ```
 ```py
-def LN(s):
+def LN(s: str) -> int:
     return LN(s[1:]) + 1 if s else 0
 ```
 ```py
-def SM(values):
+def SM(values: list[int]) -> int:
     return values[0] + SM(values[1:]) if values else 0
 ```
 ```py
-def FC(n):
+def FC(n: int) -> int:
     return n * FC(n-1) if n > 0 else 1
 ```
 ```py
-def PR(values):
+def PR(values: list[int]) -> int:
     return values[0] * PR(values[1:]) if values else 1
 ```
 ```py
-def MN(values):
+def MN(values: list[int]) -> int:
     return min(values[0], MN(values[1:])) if len(values) > 1 else values[0]
 ```
 ```py
-def PW(x, n):
+def PW(x: float, n: int) -> float:
     return x * PW(x, n-1) if n > 0 else 1 / PW(x, -n) if n < 0 else 1
 ```
 ```py
-def AN(values):
+def AN(values: list[bool]) -> bool:
     return bool(values) and (values[0] or AN(values[1:]))
 ```
 ```py
-def INC(values):
+def INC(values: list[int]) -> list[int]:
     return [values[0]+1, *INC(values[1:])] if values else []
 ```
 ```py
-def JN(words):
-    return words[0] + ',' + JN(words[1:]) if len(words) > 1 else words[0]
+def JN(words: list[str]) -> str:
+    return words[0] + ',' + JN(words[1:]) if len(words) > 1 else words[0] if words else ''
 ```
 
 When you learned tail recursion
 
+These are exercises, not optimized implementations. The examples assume integers and nonnegative factorial arguments, a nonempty input for MN, and small inputs: Python does not eliminate tail calls, and recursive slicing allocates new objects.
+
 Compare these variants with the similar ones above.
 ```py
-def SM(values, acc=0):
+def SM(values: list[int], acc: int = 0) -> int:
     return acc if not values else SM(values[1:], acc+values[0])
 ```
 ```py
-def FC(n, acc=1):
+def FC(n: int, acc: int = 1) -> int:
     return acc if n <= 1 else FC(n-1, acc=acc*n)
 ```
 ```py
-def AN(values, acc=False):
+def AN(values: list[bool], acc: bool = False) -> bool:
     return acc if acc or not values else AN(values[1:], acc=bool(values[0]))
 ```
 ```py
-def JN(words, acc=''):
-    return acc if not words else JN(words[1:], acc=(f'{acc},' if acc else '') + words[0])
+def JN(words: list[str], acc: str | None = None) -> str:
+    if not words:
+        return acc if acc is not None else ''
+    next_acc = words[0] if acc is None else f'{acc},{words[0]}'
+    return JN(words[1:], acc=next_acc)
 ```
 
 Tail recursion ⏤ is a type of recursion where the recursive call occurs as the very last command. Tail recursion is good because it can easily be converted to a simple loop. Some types of non-tail recursions can easily be converted to tail recursions.
@@ -120,7 +125,7 @@ Note that in the second group, all combinations contain a common element (4). So
 
 Suppose the function `gen(n, k)`, which we need to write, can generate all combinations for parameters `(n, k)`. Approximate plan of action:
 
-Generate all combinations, each consists of k numbers from the range 1 to n-1, that is, call `gen(n, k-1)`.
+Generate all combinations, each consists of k numbers from the range 1 to n-1, that is, call `gen(n-1, k)`.
 
 Generate all combinations, each consists of k-1 numbers from the range 1 to n-1 (`gen(n-1,k-1)`), but to each combination we "add" the number n.
 
@@ -131,13 +136,13 @@ from functools import cache
 
 def combine(n: int, k: int) -> list[list[int]]:
     @cache 
-    def gen(n: int, k: int):
-        if n < 0:
+    def gen(n: int, k: int) -> list[list[int]]:
+        if k < 0 or k > n:
             return []
         if k == 0:
             return [[]]
 
-        res = gen(n-1, k)            
+        res = gen(n-1, k)[:]
         for t in gen(n-1, k-1):
             res.append([*t, n])
             
@@ -145,7 +150,7 @@ def combine(n: int, k: int) -> list[list[int]]:
 
     return gen(n, k)
 ```
-Since the function `gen` calls itself (recursively), we must handle edge cases: `k=0` or `n < 0`.
+Since the function `gen` calls itself (recursively), we must handle edge cases: `k=0` or `k` outside the interval from 0 to `n`. Copy the cached list before appending so earlier subproblem results remain unchanged. Other variants assume the problem's valid range, 0 ≤ k ≤ n.
 
 `[*t, n]` ⏤ unpacks the combination of k-1 numbers and adds the k-th number. For example, if `t=[1,2]` and `n=5`, then `[*t, n]` will create `[1,2,5]`.
 
@@ -156,9 +161,9 @@ In the next version, we make the following changes: handle other edge cases (for
 ```py
 from functools import cache
 
-def combine(n: int, k: int) -> list[list[int]]:
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
     @cache
-    def gen(n: int, k: int):
+    def gen(n: int, k: int) -> list[tuple[int, ...]]:
         if k == 0 or n == k:
             return [tuple(range(1, k+1))]
 
@@ -170,9 +175,9 @@ The function gen can be shortened to one, but long command:
 ```py
 from functools import cache
 
-def combine(n: int, k: int) -> list[list[int]]:
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
     @cache
-    def gen(n: int, k: int):
+    def gen(n: int, k: int) -> list[tuple[int, ...]]:
         return gen(n-1, k) + [(*t, n) for t in gen(n-1, k-1)] if k not in (0, n) else [tuple(range(1, k+1))]
     return gen(n, k)
 ```
@@ -182,8 +187,10 @@ But in this case, `@cache` should be removed.
 With a generator, Memoization won't work correctly (why?).
 
 ```py
-def combine(n: int, k: int):
-    def gen(n: int, k: int):
+from collections.abc import Iterable
+
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
+    def gen(n: int, k: int) -> Iterable[tuple[int, ...]]:
         if k == 0 or n == k:
             yield tuple(range(1, k+1))
             return
@@ -200,9 +207,10 @@ def combine(n: int, k: int):
 Two for loops can be combined into one. Let's use the itertools.chain function, which concatenates several iterables into one:
 ```py
 from itertools import chain
+from collections.abc import Iterable
 
-def combine(n: int, k: int):
-    def gen(n: int, k: int):
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
+    def gen(n: int, k: int) -> Iterable[tuple[int, ...]]:
         if k == 0 or n == k:
             yield tuple(range(1, k+1))
             return            
@@ -216,9 +224,10 @@ Use generator-expression. Now `gen` ⏤ is not a generator, but an ordinary func
 
 ```py
 from itertools import chain
+from collections.abc import Iterable
 
-def combine(n: int, k: int):
-    def gen(n: int, k: int):
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
+    def gen(n: int, k: int) -> Iterable[tuple[int, ...]]:
         if k == 0 or n == k:
             return (tuple(range(1, k+1)),)
 
@@ -231,7 +240,7 @@ Actually, the standard library has the itertools.combinations function, which so
 ```py
 from itertools import combinations
 
-def combine(n: int, k: int) -> list[tuple[int]]:
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
     return list(combinations(range(1, n+1), k))
 ```
 
@@ -311,7 +320,7 @@ def num_distinct(s: str, t: str) -> int:
 * As in other examples, the inner function is based on recursion, which we described above.
 * We must handle edge cases: if t is empty, then the answer is 1, and if t is longer than s, then the answer is 0.
 * We remember (cache) computation results using the decorator: functools.cache (Memoization).
-* Before starting recursion, we check if s contains all letters of t, otherwise immediately answer 0. For this purpose, multi-set works perfectly: `itertools.Counter`.
+* Before starting recursion, we check if s contains all letters of t, otherwise immediately answer 0. For this purpose, multi-set works perfectly: `collections.Counter`.
 
 Can we do it in one line?
 
@@ -368,7 +377,7 @@ It also becomes obvious that instead of Memoization, we can use Dynamic Programm
 from collections import Counter
 
 def num_distinct(s: str, t: str) -> int:
-    if Counter(s) < Counter(t):
+    if not Counter(s) >= Counter(t):
         return 0
 
     F = [[0] * len(t) + [1] for _ in range(len(s)+1)]
@@ -657,7 +666,7 @@ In the problem condition, BSTs are defined as follows:
 
 ```py
 class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
+    def __init__(self, val: int = 0, left: 'TreeNode | None' = None, right: 'TreeNode | None' = None) -> None:
         self.val = val
         self.left = left
         self.right = right
@@ -736,6 +745,8 @@ def generate_trees(n: int) -> list[TreeNode|None]:
         ]
     return f(1, n)
 ```
+Cached subtrees can be shared among different returned trees. Treat these generated trees as read-only, or copy them before mutating individual results.
+
 Obviously, the size of the list of all trees should be equal to the number of trees, that is, the two problems should have consistent results for the same value n:
 
 * `len(generate_trees(n)) == num_trees(n)`

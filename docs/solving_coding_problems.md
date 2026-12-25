@@ -365,7 +365,7 @@ https://leetcode.com/problems/valid-anagram/
 > An Anagram is a word formed by rearranging the letters of a different word, using all the original letters exactly once.
 
 ```py
-def is_аnagram(s: str, t: str) -> bool:
+def is_anagram(s: str, t: str) -> bool:
     return sorted(list(s)) == sorted(list(t))
 ```
 
@@ -379,7 +379,7 @@ https://leetcode.com/problems/majority-element/
 ```py
 from collections import Counter
 
-def majority_еlement(nums: list[int]) -> int:
+def majority_element(nums: list[int]) -> int | None:
     return next((v for v,c in Counter(nums).items() if c > len(nums) // 2), None)
 ```
 
@@ -412,7 +412,7 @@ def contains_dup(nums: list[int]) -> bool:
 from collections import Counter
 
 def contains_dup(nums: list[int]) -> bool:
-    return max(Counter(nums).values()) >= 2
+    return max(Counter(nums).values(), default=0) >= 2
 ```
 
 ### LeetCode 350. Intersection of Two Arrays II
@@ -425,7 +425,7 @@ https://leetcode.com/problems/intersection-of-two-arrays-ii/
 from collections import Counter
 
 def intersect(nums1: list[int], nums2: list[int]) -> list[int]:
-    return (Counter(nums1) & Counter(nums2)).elements()
+    return list((Counter(nums1) & Counter(nums2)).elements())
 ```
 
 ---
@@ -799,10 +799,10 @@ def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
 ```py
 def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
     res = []
-    def comb(k: int, target: int, tail: tuple[int]):
+    def comb(k: int, target: int, tail: tuple[int, ...]) -> None:
         if k == 0:
             if target == 0:
-                res.append(tail)
+                res.append(list(tail))
             return
 
         comb(k-1, target, tail)
@@ -820,7 +820,7 @@ def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
 ```py
 def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
     res = []
-    def comb(k: int, target: int, tail: list[int]):
+    def comb(k: int, target: int, tail: list[int]) -> None:
         if k == 0:
             if target == 0:
                 res.append(tail)
@@ -1210,7 +1210,7 @@ def find_klargest(nums: list[int], k: int) -> int:
     return heapq.nlargest(k, nums)[-1]
 ```
 
-* Time Complexity: O(n + k log n)
+* Time Complexity: O(n log(k + 1))
 * Space Complexity: O(n)
 
 **CountingSort**
@@ -1230,7 +1230,7 @@ def find_klargest(nums: list[int], k: int) -> int:
         k -= count[num]
 ```
 
-* Time Complexity: O(n)
+* Time Complexity: O(n + m log m) (m — число различных значений)
 * Space Complexity: O(n)
 
 **MaxHeap + heapify**
@@ -1275,7 +1275,7 @@ def find_klargest(nums: list[int], k: int) -> int:
     return ordered[0]
 ```
  
-* Time Complexity: O(k log n)
+* Time Complexity: O(n log(k + 1))
 * Space Complexity: O(k)
 
 ### LeetCode 347. Top k frequent elements
@@ -1320,7 +1320,7 @@ def top_kfrequent(nums: list[int], k: int) -> list[int]:
     return heapq.nlargest(k, count.keys(), key=count.get)
 ```
 
-* Time Complexity: O(n + k log n)
+* Time Complexity: O(n log(k + 1))
 * Space Complexity: O(n)
 
 **MaxHeap + heapify**
@@ -1407,7 +1407,7 @@ import heapq
 def klargest_num(nums: list[str], k: int) -> str:
     return heapq.nlargest(k, nums, key=int)[-1]
 ```
-* Time Complexity: O(n + k log n)
+* Time Complexity: O(n log(k + 1))
 * Space Complexity: O(n)
 
 **MaxHeap + heapify**
@@ -1429,7 +1429,7 @@ def klargest_num(nums: list[str], k: int) -> str:
 * Time Complexity: O(n + k log n)
 * Space Complexity: O(n)
 
-**k-MaxHeap**
+**k-MinHeap**
 
 ```py
 import heapq
@@ -1486,7 +1486,7 @@ def kclosest(points: list[list[int]], k: int) -> list[list[int]]:
     return heapq.nsmallest(k, points, key=lambda p: p[0]**2 + p[1]**2)
 ```
 
-* Time Complexity: O(n + k log n)
+* Time Complexity: O(n log(k + 1))
 * Space Complexity: O(n)
 
 **MinHeap + heapify**
@@ -1566,7 +1566,7 @@ def top_kfrequent_words(words: list[str], k: int) -> list[str]:
     return heapq.nsmallest(k, count.keys(), key=lambda w: (-count[w], w))
 ```
 
-* Time Complexity: O(n + k log n)
+* Time Complexity: O(n log(k + 1))
 * Space Complexity: O(n)
 
 **MinHeap + Heapify**
@@ -1600,8 +1600,8 @@ class O:
     w: str
     c: int
 
-    def __lt__(self, other):
-        return (-self.c, self.w) >= (-other.c, other.w)
+    def __lt__(self, other: "O") -> bool:
+        return (-self.c, self.w) > (-other.c, other.w)
 ```
 
 ```py
