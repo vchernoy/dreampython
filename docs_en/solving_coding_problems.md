@@ -445,7 +445,7 @@ https://leetcode.com/problems/merge-two-sorted-lists/
 Given definition of a list (linked list):
 ```py
 class ListNode:
-    def __init__(self, val=0, next=None):
+    def __init__(self, val: int = 0, next: "ListNode | None" = None) -> None:
         self.val = val
         self.next = next
 ```
@@ -490,7 +490,7 @@ https://leetcode.com/problems/maximum-depth-of-binary-tree/
 Given definition of a list (linked list):
 ```py
 class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
+    def __init__(self, val: int = 0, left: "TreeNode | None" = None, right: "TreeNode | None" = None) -> None:
         self.val = val
         self.left = left
         self.right = right
@@ -875,7 +875,7 @@ Now with three colors:
 
 ```py
 def sort_colors0(nums: list[int]) -> None:
-    def partition(beg, end, left):
+    def partition(beg: int, end: int, left: int) -> int:
         i = beg
         j = end
         while True:
@@ -1038,7 +1038,7 @@ punctuation_marks = ',.!?:;'
 suffix = 'ay'
 ```
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = []
     words = text.split()
     for w in words:
@@ -1061,7 +1061,7 @@ We got the desired solution. Now we should check the correctness of the function
 Let's shorten the code, getting rid of all variables that are used only in one place:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = []
     for w in text.split():
         if w in punctuation_marks:
@@ -1077,7 +1077,7 @@ def pig_it(text):
 Rewrite the if command through a shortened if-expression:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = []
     for w in text.split():
         pigged_w = w if w in punctuation_marks else w[1:] + w[0] + suffix
@@ -1089,7 +1089,7 @@ def pig_it(text):
 Get rid of `pigged_w`:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = []
     for w in text.split():
         pigged_words.append(w if w in punctuation_marks else w[1:] + w[0] + suffix)
@@ -1100,7 +1100,7 @@ def pig_it(text):
 Purely mechanically replace the for-loop and `append` with List Comprehension:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = [w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split()]
     return ' '.join(pigged_words)
 ```
@@ -1108,14 +1108,14 @@ def pig_it(text):
 Get rid of `pigged_words`:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     return ' '.join([w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split()])
 ```
 
 We can remove the brackets `[ ]`. Why? What changed?
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     return ' '.join(w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split())
 ```
 
@@ -1124,7 +1124,7 @@ We've achieved a one-line solution (one-liner).
 Sometimes code of short functions is written on the same line, right after the function definition (here it's excessive, but sometimes it's done this way):
 
 ```py
-def pig_it(text): return ' '.join(w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split())
+def pig_it(text: str) -> str: return ' '.join(w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split())
 ```
 
 We can also define nameless functions via lambda.
@@ -1142,7 +1142,7 @@ We define a group of tests in one table.
 For each test, we specify the input value and expected result:
 
 ```py
-def test():
+def test() -> None:
     table = (
         ('', ''),
         (';', ';'),

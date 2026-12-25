@@ -445,7 +445,7 @@ https://leetcode.com/problems/merge-two-sorted-lists/
 Дано определение списка (linked list):
 ```py
 class ListNode:
-    def __init__(self, val=0, next=None):
+    def __init__(self, val: int = 0, next: "ListNode | None" = None) -> None:
         self.val = val
         self.next = next
 ```
@@ -490,7 +490,7 @@ https://leetcode.com/problems/maximum-depth-of-binary-tree/
 Дано определение списка (linked list):
 ```py
 class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
+    def __init__(self, val: int = 0, left: "TreeNode | None" = None, right: "TreeNode | None" = None) -> None:
         self.val = val
         self.left = left
         self.right = right
@@ -875,7 +875,7 @@ https://leetcode.com/problems/sort-colors/
 
 ```py
 def sort_colors0(nums: list[int]) -> None:
-    def partition(beg, end, left):
+    def partition(beg: int, end: int, left: int) -> int:
         i = beg
         j = end
         while True:
@@ -1038,7 +1038,7 @@ punctuation_marks = ',.!?:;'
 suffix = 'ay'
 ```
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = []
     words = text.split()
     for w in words:
@@ -1061,7 +1061,7 @@ def pig_it(text):
 Сократим код, избавляясь от всех переменных, которые используются только в одном месте:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = []
     for w in text.split():
         if w in punctuation_marks:
@@ -1077,7 +1077,7 @@ def pig_it(text):
 Перепишем команду-if через укороченное выражение-if:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = []
     for w in text.split():
         pigged_w = w if w in punctuation_marks else w[1:] + w[0] + suffix
@@ -1089,7 +1089,7 @@ def pig_it(text):
 Избавляемся от `pigged_w`:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = []
     for w in text.split():
         pigged_words.append(w if w in punctuation_marks else w[1:] + w[0] + suffix)
@@ -1100,7 +1100,7 @@ def pig_it(text):
 Чисто механически заменяем цикл-for и `append` на List Comprehension:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     pigged_words = [w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split()]
     return ' '.join(pigged_words)
 ```
@@ -1108,14 +1108,14 @@ def pig_it(text):
 Избавляемся от `pigged_words`:
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     return ' '.join([w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split()])
 ```
 
 Можно удалить скобки `[ ]`. Почему? Что поменялось?
 
 ```py
-def pig_it(text):
+def pig_it(text: str) -> str:
     return ' '.join(w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split())
 ```
 
@@ -1124,7 +1124,7 @@ def pig_it(text):
 Иногда код коротких функций записывают на той же строке, сразу после определения функции (тут это излишне, но так иногда делают):
 
 ```py
-def pig_it(text): return ' '.join(w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split())
+def pig_it(text: str) -> str: return ' '.join(w if w in punctuation_marks else w[1:] + w[0] + suffix for w in text.split())
 ```
 
 Можно также определять безымянные функции через lambda.
@@ -1142,7 +1142,7 @@ pig_it = lambda text: ' '.join(w if w in punctuation_marks else w[1:] + w[0] + s
 Для каждого теста указываем входное значение и ожидаемый результат:
 
 ```py
-def test():
+def test() -> None:
     table = (
         ('', ''),
         (';', ';'),

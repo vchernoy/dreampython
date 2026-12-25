@@ -43,7 +43,9 @@ print(list(square_values))
 ```
 Генератор можно создать через функцию:
 ```py
-def square(values):
+from collections.abc import Iterable, Iterator
+
+def square(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         yield v**2
 
@@ -174,7 +176,9 @@ print(odd_values)
 
 Следующий способ решить задачу: создать generator. Это можно сделать легко: определяем функцию, и вместо append + return, используем yield:
 ```py
-def odd_only(values):
+from collections.abc import Iterable, Iterator
+
+def odd_only(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         if v % 2 == 1:
             yield v
@@ -186,7 +190,9 @@ print(list(odd_values))
 
 Теперь используем генератор вместе с короткой формой команды if:
 ```py
-def odd_only(values):
+from collections.abc import Iterable, Iterator
+
+def odd_only(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         (yield v) if v % 2 == 1 else ...
 
@@ -314,24 +320,28 @@ print(sq_odd_values)
 
 Помним, что в дух предыдущих постах мы вводили два генератора? Используем их композицию:
 ```py
-def square(values):
+from collections.abc import Iterable, Iterator
+
+def square(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         yield v**2
 
-def odd_only(values):
+def odd_only(values: Iterable[int]) -> Iterator[int]:
     for v in values:
        (yield v) if v % 2 == 1 else ...
 
 sq_odd_values = square(odd_only(values))
 print(list(sq_odd_values))
 ```
-Оба генератора: square и odd_only принимают iterable и создают iterables. Получим ли тот же ответ для композиции: `odd_values(square(values))`?
+Оба генератора: square и odd_only принимают iterable и создают iterables. Получим ли тот же ответ для композиции: `odd_only(square(values))`?
 
 Далее опустим print-команды.
 
 Несложно заменить композицию генераторов одним:
 ```py
-def square_odd(values):
+from collections.abc import Iterable, Iterator
+
+def square_odd(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         (yield v**2) if v % 2 == 1 else ...
 

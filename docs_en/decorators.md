@@ -5,7 +5,7 @@
 Let's show how to add additional properties to a function without changing its code. 
 Suppose, for example, we have a function:
 ```py
-def test_func(x, y):
+def test_func(x: int, y: str) -> str:
     ...
 ```
 One simple way to achieve this ⏤ is to write a decorator.
@@ -14,7 +14,7 @@ As an example, we can create a decorator that, when calling a function, prints t
 To apply a decorator, say `log_call`, to the function `test_func`, we need to decorate the latter in a special way, adding `@log_call` before the function definition:
 ```py
 @log_call
-def test_func(x, y):
+def test_func(x: int, y: str) -> str:
     print('I am doing some magic!')
     print(f'I am using the parameters: {x=}, {y=}')
     print('Biggest magic has done.')
@@ -35,8 +35,13 @@ done
 ```
 The first and second-to-last lines are printed by the decorator `log_call` itself, which is implemented as follows:
 ```py
-def log_call(some_func):
-    def call_it(*args):
+from collections.abc import Callable
+from typing import TypeVar
+
+R = TypeVar("R")
+
+def log_call(some_func: Callable[..., R]) -> Callable[..., R]:
+    def call_it(*args: object) -> R:
         print(f'{some_func.__name__}({",".join(str(arg) for arg in args)})')
         ret = some_func(*args)
         print(f'{some_func.__name__}: {ret}')
@@ -52,7 +57,7 @@ The decorator wraps the call to some_func in another function `call_it`, which o
 * resulting value: `ret`.
 
 Note that `call_it()` packs all received parameters into a tuple: args. 
-And then, unpacks the tuple when passing parameters to the function `some_func()`.
+And then, unpacks the tuple when passing parameters to the function `some_func()`. These teaching wrappers accept positional arguments only; the return type variable R preserves the result type, while the callable argument list is intentionally unspecified.
 
 Code: https://onlinegdb.com/kML69mab7
 
@@ -62,12 +67,17 @@ Code: https://onlinegdb.com/kML69mab7
 
 Let's consider another simple decorator: @cache. This decorator remembers the result of a function call and on repeated calls with the same parameters uses the saved value.
 
-Parameters passed to the function are used as a key in the cached dictionary, which stores return values.
+Parameters passed to the function are used as a key in the cached dictionary, which stores return values. They must be hashable, and cached results are appropriate only when the result is determined by the arguments.
 ```py
-def cache(some_func):
-    cached = {}
+from collections.abc import Callable, Hashable
+from typing import TypeVar
 
-    def call_it(*args):
+R = TypeVar("R")
+
+def cache(some_func: Callable[..., R]) -> Callable[..., R]:
+    cached: dict[tuple[Hashable, ...], R] = {}
+
+    def call_it(*args: Hashable) -> R:
         if args in cached:
             return cached[args]
         ret = some_func(*args)
@@ -80,7 +90,7 @@ Now, if we decorate the function with two decorators: @cache and @log_call as fo
 ```py
 @cache
 @log_call
-def test_func(x, y):
+def test_func(x: int, y: str) -> str:
     print('I am doing some magic!')
     print(f'I am using the parameters: {x=}, {y=}')
     print('Biggest magic has done.')
@@ -129,10 +139,15 @@ Without memoization, calling fib(5) will produce a huge number of repeated recur
 
 Let's return to the decorator @log_call, and add indentation (shifting "prints" to the right) depending on the depth of recursive calls:
 ```py
-def log_call(some_func):
+from collections.abc import Callable
+from typing import TypeVar
+
+R = TypeVar("R")
+
+def log_call(some_func: Callable[..., R]) -> Callable[..., R]:
     depth = [0]
-    def call_it(*args):
-        indent = 't' * depth[0]
+    def call_it(*args: object) -> R:
+        indent = '\t' * depth[0]
         print(f'{indent}{some_func.__name__}({",".join(str(arg) for arg in args)})')
         depth[0] += 1
         try:
@@ -151,6 +166,11 @@ Try removing `try-finally` and artificially add a call to an exceptional situati
 
 Apply both decorators to fib():
 ```py
+@cache
+@log_call
+def fib(n: int) -> int:
+    return fib(n - 1) + fib(n - 2) if n >= 2 else n
+
 print(f'{fib(5)=}')
 print(f'{fib(5)=}')
 ```
