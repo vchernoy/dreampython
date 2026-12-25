@@ -5,7 +5,7 @@
 Покажем, как к некой функции добавить дополнительные свойства без того, чтобы менять её код. 
 Пусть, например, у нас есть функция:
 ```py
-def test_func(x, y):
+def test_func(x: int, y: str) -> str:
     ...
 ```
 Один из простых способов достичь этого ⏤ это написать декоратор.
@@ -14,7 +14,7 @@ def test_func(x, y):
 Чтобы применить декоратор, скажем `log_call`, к функции `test_func`, нужно декорировать последнюю специальным образом, добавив `@log_call` перед определением функции:
 ```py
 @log_call
-def test_func(x, y):
+def test_func(x: int, y: str) -> str:
     print('I am doing some magic!')
     print(f'I am using the parameters: {x=}, {y=}')
     print('Biggest magic has done.')
@@ -35,8 +35,13 @@ done
 ```
 Первая и предпоследняя строки печатаются самим декоратором `log_call`, который реализован следующим образом:
 ```py
-def log_call(some_func):
-    def call_it(*args):
+from collections.abc import Callable
+from typing import TypeVar
+
+R = TypeVar("R")
+
+def log_call(some_func: Callable[..., R]) -> Callable[..., R]:
+    def call_it(*args: object) -> R:
         print(f'{some_func.__name__}({",".join(str(arg) for arg in args)})')
         ret = some_func(*args)
         print(f'{some_func.__name__}: {ret}')
@@ -54,6 +59,8 @@ def log_call(some_func):
 Заметим, что `call_it()` запаковывает все полученные параметры в tuple: args. 
 А далее, распаковывает кортеж при передаче параметров в функцию `some_func()`.
 
+Этот учебный декоратор принимает только позиционные аргументы. Переменная типа R сохраняет тип результата; список аргументов Callable намеренно не уточняется. Логирующий декоратор предполагает именованную функцию или вызываемый объект с атрибутом __name__, который есть не у всех callable-объектов.
+
 Code: https://onlinegdb.com/kML69mab7
 
 ---
@@ -64,10 +71,15 @@ Code: https://onlinegdb.com/kML69mab7
 
 Передаваемые в функцию параметры используются как ключ в словаре cached, который сохраняет возвращаемые значения.
 ```py
-def cache(some_func):
-    cached = {}
+from collections.abc import Callable, Hashable
+from typing import TypeVar
 
-    def call_it(*args):
+R = TypeVar("R")
+
+def cache(some_func: Callable[..., R]) -> Callable[..., R]:
+    cached: dict[tuple[Hashable, ...], R] = {}
+
+    def call_it(*args: Hashable) -> R:
         if args in cached:
             return cached[args]
         ret = some_func(*args)
@@ -80,7 +92,7 @@ def cache(some_func):
 ```py
 @cache
 @log_call
-def test_func(x, y):
+def test_func(x: int, y: str) -> str:
     print('I am doing some magic!')
     print(f'I am using the parameters: {x=}, {y=}')
     print('Biggest magic has done.')
@@ -129,10 +141,15 @@ def fib(n: int) -> int:
 
 Вернёмся к декоратору @log_call, и добавим индентацию (сдвиг "принтов" вправо) в зависимости от глубины рекурсивных вызовов:
 ```py
-def log_call(some_func):
+from collections.abc import Callable
+from typing import TypeVar
+
+R = TypeVar("R")
+
+def log_call(some_func: Callable[..., R]) -> Callable[..., R]:
     depth = [0]
-    def call_it(*args):
-        indent = 't' * depth[0]
+    def call_it(*args: object) -> R:
+        indent = '\t' * depth[0]
         print(f'{indent}{some_func.__name__}({",".join(str(arg) for arg in args)})')
         depth[0] += 1
         try:
@@ -151,6 +168,11 @@ def log_call(some_func):
 
 Применяем оба декоратора к fib():
 ```py
+@cache
+@log_call
+def fib(n: int) -> int:
+    return fib(n - 1) + fib(n - 2) if n >= 2 else n
+
 print(f'{fib(5)=}')
 print(f'{fib(5)=}')
 ```
@@ -173,5 +195,7 @@ fib(5)=5
 ```
 Видим как работает индентация. Также видно, что повторный вызов приводит к немедленному ответу!
 В модуле functools можно найти стандартные декораторы. Например, там уже реализован @functools.cache: https://docs.python.org/3/library/functools.html
+
+Ключ (кортеж аргументов) должен быть хешируемым; кэш подходит для функций, результат которых определяется аргументами.
 
 Code: https://onlinegdb.com/zYm7xeYeg

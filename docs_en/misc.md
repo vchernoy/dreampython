@@ -119,8 +119,12 @@ Moreover, each operand can also represent an arithmetic expression represented a
 Let's start with a class that defines allowed operators (`+`, `*`, `min`, `max`).
 
 ```py
+import functools
+import operator
+from typing import Any, Callable, Iterable, Sequence
+
 class OP:
-    def __init__(self, name: str, apply: Callable[[Iterable], Any]):
+    def __init__(self, name: str, apply: Callable[[Iterable], Any]) -> None:
         self.name = name
         self.apply = apply
 
@@ -221,7 +225,7 @@ The `str.join()` call combines all operands, either through the operator (for ex
 The `match-case` command ⏤ is an extended (more readable?) variant of the good old command: `if-elif-else`.
 
 Since `to_str(expr)` ⏤ is a correct arithmetic expression, it can be calculated using the standard function: `eval()`. 
-It's convenient to use this to check that `to_str` and `calc` ⏤ produce consistent results.
+It's convenient to use this to check that `to_str` and `calc` produce consistent results. Here the expression is entirely constructed by our own fixed test code. Never call eval() on untrusted input; an expression parser or an explicit evaluator such as calc is safer.
 
 ```py
 print(f'{to_str(expr)=}')

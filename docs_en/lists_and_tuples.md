@@ -151,7 +151,7 @@ Output:
 ```
 ### Yet another argument unpacking:
 ```py
-def impress(a, b, c):
+def impress(a: object, b: object, c: object) -> None:
     print(a, b, c)
 
 impress(*values)
@@ -162,7 +162,7 @@ Output:
 ```
 ### Functions with arbitrary number of positional argument:
 ```py
-def impress_any(*args):
+def impress_any(*args: object) -> None:
     print(args)
 
 impress_any(x, y, z)

@@ -119,8 +119,12 @@ Code: https://onlinegdb.com/qrT12YxnT
 Начнём с класса, который определяет допустимые операторы (`+`, `*`, `min`, `max`).
 
 ```py
+import functools
+import operator
+from typing import Any, Callable, Iterable, Sequence
+
 class OP:
-    def __init__(self, name: str, apply: Callable[[Iterable], Any]):
+    def __init__(self, name: str, apply: Callable[[Iterable], Any]) -> None:
         self.name = name
         self.apply = apply
 
@@ -228,6 +232,8 @@ print(f'{to_str(expr)=}')
 print(f'{eval(to_str(expr))=}')
 print(f'{calc(expr)==eval(to_str(expr))=}')
 ```
+
+Здесь eval проверяет только выражение, построенное нашим собственным тестовым кодом. Не передавайте в eval недоверенные данные; безопаснее явный вычислитель или проверенный парсер.
 
 Output:
 

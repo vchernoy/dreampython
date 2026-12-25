@@ -4,7 +4,9 @@
 
 Синтаксически генераторы похожи как на функции, так и на списки и на кортежи. Создать генератор можно через определение функции, которая использует оператор yield. Следующая функция определяет генератор, который выдаёт три числа: 1, 10, 100.
 ```py
-def gen_1_10_100():
+from collections.abc import Iterator
+
+def gen_1_10_100() -> Iterator[int]:
     yield 1
     yield 10 
     yield 100 
@@ -132,7 +134,7 @@ for elem in [1, 10, 100]:
 На самом деле, нечасто приходится работать с итераторами напрямую. 
 Понимать какой объект является iterable, может быть полезно, поскольку с такими объектами хорошо работает цикл for ⏤ как оператор, 
 так и короткая форма (list/tuple/generator comprehension).
-Один способ узнать, является ли объект iterable ⏤ это выяснить, есть ли у него метод `__iter__`. 
+Один из признаков iterable — наличие метода `__iter__`. Но такой тест неполон: iter() также поддерживает старый протокол последовательности с `__getitem__`. 
 Этот метод используется итератором. Проверить наличие метода можно через hasattr:
 ```py
 print(f"{hasattr([1, 10, 100], '__iter__')=}")
@@ -156,19 +158,24 @@ Output:
 ```
 Теперь напишем вспомогательную функцию print_iterable_or_not, которая для каждого объекта из данной таблицы выведет на экран полезную информацию (тип объекта, если объект iterable, какие элементы находятся в объекте):
 ```py
-def print_iterable_or_not(tab):
-    for obj in tab:
-        print(f'object:   {obj}')
-        print(f"type:     {type(eval(obj)).__name__}")
+from collections.abc import Iterable
+from typing import cast
+
+def print_iterable_or_not(tab: Iterable[tuple[str, object]]) -> None:
+    for label, obj in tab:
+        print(f'object:   {label}')
+        print(f"type:     {type(obj).__name__}")
 
         try:
-            iter(eval(obj))
-            iterable = True
+            iterator = iter(cast(Iterable[object], obj))
         except TypeError:
             iterable = False
+            values = [obj]
+        else:
+            iterable = True
+            values = list(iterator)
 
         print(f"iterable: {iterable}")
-        values = list(eval(obj)) if iterable else [eval(obj)]
         print(f'value(s): {", ".join(str(x).strip() for x in values)}')
         print(f'size:     {len(values)}')
         print()
@@ -177,11 +184,11 @@ def print_iterable_or_not(tab):
 Функция print_iterable_or_not должна определить их всех как iterable.
 ```py
 print_iterable_or_not((
-    '[0, 1, 2]',
-    '(0, 1, 2)',
-    '{0, 1, 2}',
-    'range(3)',
-    '(x for x in range(3))',
+    ('[0, 1, 2]', [0, 1, 2]),
+    ('(0, 1, 2)', (0, 1, 2)),
+    ('{0, 1, 2}', {0, 1, 2}),
+    ('range(3)', range(3)),
+    ('(x for x in range(3))', (x for x in range(3))),
 ))
 ```
 Output:
@@ -219,16 +226,18 @@ size:     3
 Для каждого объекта из таблицы, функция вывела информацию о типе (list, tuple, set, range, generator), подтвердила, что все они iterable (True), вывела на печать элементы этих объектов (0, 1, 2) и размер (3 элемента).
 Генераторы можно создавать комбинацией из функции и yield. Другой способ ⏤ это использовать generator comprehension. Проверим, если любые генераторы являются iterable.
 ```py
-def gen_1_10_100():
+from collections.abc import Iterator
+
+def gen_1_10_100() -> Iterator[int]:
     yield 1
     yield 10
     yield 100
 
 print_iterable_or_not((
-    'gen_1_10_100()',
-    '(x for x in [1, 10, 100])',
-    '(x for x in gen_1_10_100())',
-    '(10**i for i in range(3))',
+    ('gen_1_10_100()', gen_1_10_100()),
+    ('(x for x in [1, 10, 100])', (x for x in [1, 10, 100])),
+    ('(x for x in gen_1_10_100())', (x for x in gen_1_10_100())),
+    ('(10**i for i in range(3))', (10**i for i in range(3))),
 ))
 ```
 Output:
@@ -259,6 +268,8 @@ size:     3
 ```
 Так и вышло: все генераторы являются итерируемыми объектами (они кстати ещё являются и итераторами!).
 
+Таблица содержит пары (подпись, объект): подпись — только текст, а не исполняемый код. Вспомогательная функция однократно потребляет итерируемый объект без повторного eval; cast нужен только для проверки типов и не меняет объект во время исполнения.
+
 Code: https://onlinegdb.com/hoEB0NXUG
 
 ---
@@ -268,8 +279,10 @@ Code: https://onlinegdb.com/hoEB0NXUG
 Идём дальше: строки (str) и словари (dict) ⏤ итерируемые. Строка итерируется по буквам, а словарь по своим ключам.
 Более интересные примеры: классы-генераторы и файлы. Эти типы тоже итерируемые!
 ```py
+from collections.abc import Iterator
+
 class Gen_1_10_100:
-    def __iter__(self):
+    def __iter__(self) -> Iterator[int]:
         yield 1
         yield 10
         yield 100
@@ -278,12 +291,13 @@ with open('hello.txt', 'w') as f:
     print('Hello', file=f)
     print('World', file=f)
 
-print_iterable_or_not((
-    '"hello"',
-    '{0:"a", 1:"b", 2:"c"}',
-    'Gen_1_10_100()',
-    "open('hello.txt', 'r')",
-))
+with open('hello.txt', 'r') as f:
+    print_iterable_or_not((
+        ('"hello"', "hello"),
+        ('{0:"a", 1:"b", 2:"c"}', {0:"a", 1:"b", 2:"c"}),
+        ('Gen_1_10_100()', Gen_1_10_100()),
+        ("open('hello.txt', 'r')", f),
+    ))
 ```
 Output:
 ```
@@ -325,34 +339,34 @@ size:     2
 import itertools
 
 print_iterable_or_not((
-    'enumerate(["a", "b", "c"])',
-    'reversed([0, 1, 2])',
-    'zip(range(3), ["a","b","c"])',
-    'itertools.product(range(3), repeat=2)',
-    'itertools.permutations(range(3))',
+    ('enumerate(["a", "b", "c"])', enumerate(["a", "b", "c"])),
+    ('reversed([0, 1, 2])', reversed([0, 1, 2])),
+    ('zip(range(3), ["a","b","c"])', zip(range(3), ["a","b","c"])),
+    ('itertools.product(range(3), repeat=2)', itertools.product(range(3), repeat=2)),
+    ('itertools.permutations(range(3))', itertools.permutations(range(3))),
 ))
 ```
 Следующие две таблицы также содержат итерируемые объекты: пустые контейнеры и sole.
 ```py
 print_iterable_or_not((
-    '[]',
-    'tuple()',
-    'set()',
-    'range(0)',
-    '(x for x in [])',
-    '{}',
-    '""',
+    ('[]', []),
+    ('tuple()', tuple()),
+    ('set()', set()),
+    ('range(0)', range(0)),
+    ('(x for x in [])', (x for x in [])),
+    ('{}', {}),
+    ('""', ""),
 ))
 ```
 ```py
 print_iterable_or_not((
-    '[7]',
-    '(7,)',
-    '{7}',
-    '(x for x in [7])',
-    'range(7,8)',
-    '{7:"abc"}',
-    '"7"',
+    ('[7]', [7]),
+    ('(7,)', (7,)),
+    ('{7}', {7}),
+    ('(x for x in [7])', (x for x in [7])),
+    ('range(7,8)', range(7,8)),
+    ('{7:"abc"}', {7:"abc"}),
+    ('"7"', "7"),
 ))
 ```
 Code: https://onlinegdb.com/o6581Ooqw
@@ -366,10 +380,10 @@ Code: https://onlinegdb.com/o6581Ooqw
 Никаких сюрпризов: по объектам типов int, float, bool, NoneType итерироваться в циле for не получится.
 ```py
 print_iterable_or_not((
-    '5',
-    '5.5',
-    'True',
-    'None',
+    ('5', 5),
+    ('5.5', 5.5),
+    ('True', True),
+    ('None', None),
 ))
 ```
 Output:
@@ -401,11 +415,11 @@ size:     1
 Функции, стандартные или определённые программистом, а также типы, классы и модули тоже не являются iterable.
 ```py
 print_iterable_or_not((
-    'len',
-    'gen_1_10_100',
-    'str',
-    'Gen_1_10_100',
-    'itertools',
+    ('len', len),
+    ('gen_1_10_100', gen_1_10_100),
+    ('str', str),
+    ('Gen_1_10_100', Gen_1_10_100),
+    ('itertools', itertools),
 ))
 ```
 Output:

@@ -4,7 +4,9 @@
 
 Syntactically, generators are similar to both functions and lists and tuples. A generator can be created by defining a function that uses the yield operator. The following function defines a generator that yields three numbers: 1, 10, 100.
 ```py
-def gen_1_10_100():
+from collections.abc import Iterator
+
+def gen_1_10_100() -> Iterator[int]:
     yield 1
     yield 10 
     yield 100 
@@ -52,7 +54,7 @@ Output:
 sum(g)=111
 sum(1.01**x for x in g)=4.819435954832733
 ```
-A generator can also be created via generator comprehension. Similar to list comprehension, but in round brackets (...).
+A generator can also be created via generator expression. Similar to list comprehension, but in round brackets (...).
 ```py
 g = (x for x in [1, 10, 100])
 print(f'{type(g)=}')
@@ -78,7 +80,7 @@ sum(g)=111
 type(x for x in [1, 10, 100])=<class 'generator'>
 sum(x for x in [1, 10, 100])=111
 ```
-Even more generator comprehension:
+Even more generator expression:
 ```
 g = (x for x in [1, 10, 100])
 exp_g = (1.01**x for x in g)
@@ -131,8 +133,8 @@ for elem in [1, 10, 100]:
 ```
 Actually, you rarely have to work with iterators directly. 
 Understanding which object is iterable can be useful, since the for loop works well with such objects ⏤ both as an operator, 
-and in short form (list/tuple/generator comprehension).
-One way to find out if an object is iterable ⏤ is to find out if it has the `__iter__` method. 
+and in short form (list/tuple/generator expression).
+One indication that an object is iterable is its `__iter__` method, but this is not an exhaustive test: iter() also supports the sequence protocol through `__getitem__`. 
 This method is used by the iterator. Check for the method using hasattr:
 ```py
 print(f"{hasattr([1, 10, 100], '__iter__')=}")
@@ -156,32 +158,37 @@ Output:
 ```
 Now let's write a helper function print_iterable_or_not, which for each object from a given table will output useful information (object type, if the object is iterable, what elements are in the object):
 ```py
-def print_iterable_or_not(tab):
-    for obj in tab:
-        print(f'object:   {obj}')
-        print(f"type:     {type(eval(obj)).__name__}")
+from collections.abc import Iterable
+from typing import cast
+
+def print_iterable_or_not(tab: Iterable[tuple[str, object]]) -> None:
+    for label, obj in tab:
+        print(f'object:   {label}')
+        print(f"type:     {type(obj).__name__}")
 
         try:
-            iter(eval(obj))
-            iterable = True
+            iterator = iter(cast(Iterable[object], obj))
         except TypeError:
             iterable = False
+            values = [obj]
+        else:
+            iterable = True
+            values = list(iterator)
 
         print(f"iterable: {iterable}")
-        values = list(eval(obj)) if iterable else [eval(obj)]
         print(f'value(s): {", ".join(str(x).strip() for x in values)}')
         print(f'size:     {len(values)}')
         print()
 ```
-Looks cumbersome, let's see how to use it. Create a table of different values: list, tuple, set, range and generator. All these are examples of iterable objects and they can be easily used in a for loop.
+The table holds (label, object) pairs: the label is just display text, not executable source. The helper consumes each iterable once, without repeated eval; cast only informs the type checker and does not change the runtime object. Looks cumbersome, let's see how to use it. Create a table of different values: list, tuple, set, range and generator. All these are examples of iterable objects and they can be easily used in a for loop.
 The print_iterable_or_not function should identify them all as iterable.
 ```py
 print_iterable_or_not((
-    '[0, 1, 2]',
-    '(0, 1, 2)',
-    '{0, 1, 2}',
-    'range(3)',
-    '(x for x in range(3))',
+    ('[0, 1, 2]', [0, 1, 2]),
+    ('(0, 1, 2)', (0, 1, 2)),
+    ('{0, 1, 2}', {0, 1, 2}),
+    ('range(3)', range(3)),
+    ('(x for x in range(3))', (x for x in range(3))),
 ))
 ```
 Output:
@@ -217,18 +224,20 @@ value(s): 0, 1, 2
 size:     3
 ```
 For each object from the table, the function output information about the type (list, tuple, set, range, generator), confirmed that they are all iterable (True), printed the elements of these objects (0, 1, 2) and size (3 elements).
-Generators can be created by combining a function and yield. Another way ⏤ is to use generator comprehension. Let's check if any generators are iterable.
+Generators can be created by combining a function and yield. Another way ⏤ is to use generator expression. Let's check if any generators are iterable.
 ```py
-def gen_1_10_100():
+from collections.abc import Iterator
+
+def gen_1_10_100() -> Iterator[int]:
     yield 1
     yield 10
     yield 100
 
 print_iterable_or_not((
-    'gen_1_10_100()',
-    '(x for x in [1, 10, 100])',
-    '(x for x in gen_1_10_100())',
-    '(10**i for i in range(3))',
+    ('gen_1_10_100()', gen_1_10_100()),
+    ('(x for x in [1, 10, 100])', (x for x in [1, 10, 100])),
+    ('(x for x in gen_1_10_100())', (x for x in gen_1_10_100())),
+    ('(10**i for i in range(3))', (10**i for i in range(3))),
 ))
 ```
 Output:
@@ -268,8 +277,10 @@ Code: https://onlinegdb.com/hoEB0NXUG
 Going further: strings (str) and dictionaries (dict) ⏤ are iterable. A string iterates by letters, and a dictionary by its keys.
 More interesting examples: generator classes and files. These types are also iterable!
 ```py
+from collections.abc import Iterator
+
 class Gen_1_10_100:
-    def __iter__(self):
+    def __iter__(self) -> Iterator[int]:
         yield 1
         yield 10
         yield 100
@@ -278,12 +289,13 @@ with open('hello.txt', 'w') as f:
     print('Hello', file=f)
     print('World', file=f)
 
-print_iterable_or_not((
-    '"hello"',
-    '{0:"a", 1:"b", 2:"c"}',
-    'Gen_1_10_100()',
-    "open('hello.txt', 'r')",
-))
+with open('hello.txt', 'r') as f:
+    print_iterable_or_not((
+        ('"hello"', "hello"),
+        ('{0:"a", 1:"b", 2:"c"}', {0:"a", 1:"b", 2:"c"}),
+        ('Gen_1_10_100()', Gen_1_10_100()),
+        ("open('hello.txt', 'r')", f),
+    ))
 ```
 Output:
 ```
@@ -318,41 +330,39 @@ Dictionaries contain associations between keys and values. By default, iteration
 A generator class works approximately the same as a generator function, but can contain state. That is, it can generate different sequences of values.
 A file opened for reading ⏤ is iterable, which means reading from a file can be done using a for loop.
 
-Many standard functions/classes generate sequences, that is, they are iterable. In the itertools module you can find many functions that are iterable. A very useful module.
-
-Many standard functions/classes generate sequences, that is, they are iterable. In the itertools module you can find many functions that are iterable. A very useful module.
+Many standard functions/classes generate iterable objects. In the itertools module you can find many functions that return iterators.
 ```py
 import itertools
 
 print_iterable_or_not((
-    'enumerate(["a", "b", "c"])',
-    'reversed([0, 1, 2])',
-    'zip(range(3), ["a","b","c"])',
-    'itertools.product(range(3), repeat=2)',
-    'itertools.permutations(range(3))',
+    ('enumerate(["a", "b", "c"])', enumerate(["a", "b", "c"])),
+    ('reversed([0, 1, 2])', reversed([0, 1, 2])),
+    ('zip(range(3), ["a","b","c"])', zip(range(3), ["a","b","c"])),
+    ('itertools.product(range(3), repeat=2)', itertools.product(range(3), repeat=2)),
+    ('itertools.permutations(range(3))', itertools.permutations(range(3))),
 ))
 ```
 The following two tables also contain iterable objects: empty containers and single elements.
 ```py
 print_iterable_or_not((
-    '[]',
-    'tuple()',
-    'set()',
-    'range(0)',
-    '(x for x in [])',
-    '{}',
-    '""',
+    ('[]', []),
+    ('tuple()', tuple()),
+    ('set()', set()),
+    ('range(0)', range(0)),
+    ('(x for x in [])', (x for x in [])),
+    ('{}', {}),
+    ('""', ""),
 ))
 ```
 ```py
 print_iterable_or_not((
-    '[7]',
-    '(7,)',
-    '{7}',
-    '(x for x in [7])',
-    'range(7,8)',
-    '{7:"abc"}',
-    '"7"',
+    ('[7]', [7]),
+    ('(7,)', (7,)),
+    ('{7}', {7}),
+    ('(x for x in [7])', (x for x in [7])),
+    ('range(7,8)', range(7,8)),
+    ('{7:"abc"}', {7:"abc"}),
+    ('"7"', "7"),
 ))
 ```
 Code: https://onlinegdb.com/o6581Ooqw
@@ -366,10 +376,10 @@ Time to show examples of objects that are not iterable. First of all, these are 
 No surprises: you can't iterate over objects of types int, float, bool, NoneType in a for loop.
 ```py
 print_iterable_or_not((
-    '5',
-    '5.5',
-    'True',
-    'None',
+    ('5', 5),
+    ('5.5', 5.5),
+    ('True', True),
+    ('None', None),
 ))
 ```
 Output:
@@ -401,11 +411,11 @@ size:     1
 Functions, standard or defined by the programmer, as well as types, classes and modules are also not iterable.
 ```py
 print_iterable_or_not((
-    'len',
-    'gen_1_10_100',
-    'str',
-    'Gen_1_10_100',
-    'itertools',
+    ('len', len),
+    ('gen_1_10_100', gen_1_10_100),
+    ('str', str),
+    ('Gen_1_10_100', Gen_1_10_100),
+    ('itertools', itertools),
 ))
 ```
 Output:

@@ -43,7 +43,9 @@ print(list(square_values))
 ```
 A generator can be created via a function:
 ```py
-def square(values):
+from collections.abc import Iterable, Iterator
+
+def square(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         yield v**2
 
@@ -174,7 +176,9 @@ Interesting point, the command ... is an analog of pass, but the latter, in this
 
 The next way to solve the problem: create a generator. This can be done easily: define a function, and instead of append + return, use yield:
 ```py
-def odd_only(values):
+from collections.abc import Iterable, Iterator
+
+def odd_only(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         if v % 2 == 1:
             yield v
@@ -186,7 +190,9 @@ If in previous examples odd_values ⏤ was already a ready list, then in the las
 
 Now use the generator together with the short form of the if command:
 ```py
-def odd_only(values):
+from collections.abc import Iterable, Iterator
+
+def odd_only(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         (yield v) if v % 2 == 1 else ...
 
@@ -314,24 +320,28 @@ print(sq_odd_values)
 
 Remember that in the two previous posts we introduced two generators? Use their composition:
 ```py
-def square(values):
+from collections.abc import Iterable, Iterator
+
+def square(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         yield v**2
 
-def odd_only(values):
+def odd_only(values: Iterable[int]) -> Iterator[int]:
     for v in values:
        (yield v) if v % 2 == 1 else ...
 
 sq_odd_values = square(odd_only(values))
 print(list(sq_odd_values))
 ```
-Both generators: square and odd_only take iterable and create iterables. Will we get the same answer for the composition: `odd_values(square(values))`?
+Both generators: square and odd_only take iterable and create iterables. Will we get the same answer for the composition: `odd_only(square(values))`?
 
 Further we'll omit print commands.
 
 It's not difficult to replace the composition of generators with one:
 ```py
-def square_odd(values):
+from collections.abc import Iterable, Iterator
+
+def square_odd(values: Iterable[int]) -> Iterator[int]:
     for v in values:
         (yield v**2) if v % 2 == 1 else ...
 
