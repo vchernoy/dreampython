@@ -134,7 +134,7 @@ for elem in [1, 10, 100]:
 Actually, you rarely have to work with iterators directly. 
 Understanding which object is iterable can be useful, since the for loop works well with such objects ⏤ both as an operator, 
 and in short form (list/tuple/generator expression).
-One way to find out if an object is iterable ⏤ is to find out if it has the `__iter__` method. 
+One indication that an object is iterable is its `__iter__` method, but this is not an exhaustive test: iter() also supports the sequence protocol through `__getitem__`. 
 This method is used by the iterator. Check for the method using hasattr:
 ```py
 print(f"{hasattr([1, 10, 100], '__iter__')=}")
@@ -180,7 +180,7 @@ def print_iterable_or_not(tab: Iterable[tuple[str, object]]) -> None:
         print(f'size:     {len(values)}')
         print()
 ```
-The table holds (label, object) pairs: the label is just display text, not executable source. The helper attempts iter() directly, exactly once per object; cast only informs the type checker and does not change the runtime object. Looks cumbersome, let's see how to use it. Create a table of different values: list, tuple, set, range and generator. All these are examples of iterable objects and they can be easily used in a for loop.
+The table holds (label, object) pairs: the label is just display text, not executable source. The helper consumes each iterable once, without repeated eval; cast only informs the type checker and does not change the runtime object. Looks cumbersome, let's see how to use it. Create a table of different values: list, tuple, set, range and generator. All these are examples of iterable objects and they can be easily used in a for loop.
 The print_iterable_or_not function should identify them all as iterable.
 ```py
 print_iterable_or_not((
