@@ -1,0 +1,16 @@
+name: ActivePress content
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  content:
+    uses: vchernoy/course-platform/.github/workflows/content-check.yml@7fb905c8d6000fe8a47a9a78259e55062d014b0e
+    with:
+      platform-ref: 7fb905c8d6000fe8a47a9a78259e55062d014b0e
+      customer: dream-pilot

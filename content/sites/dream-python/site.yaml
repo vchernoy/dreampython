@@ -1,0 +1,75 @@
+{
+  "title": "Dream on Python",
+  "visibility": "public",
+  "language": "en",
+  "navigation": [
+    {
+      "title": "Home",
+      "page": "index"
+    },
+    {
+      "title": "String Formatting",
+      "page": "strings-and-string-formatting"
+    },
+    {
+      "title": "Operators + and * on Numbers, Strings, Lists, and Tuples",
+      "page": "operations-plus-product-on-numbers-strings-lists-tuples"
+    },
+    {
+      "title": "Lists & Tuples",
+      "page": "lists-and-tuples"
+    },
+    {
+      "title": "Generators, Iterables, Callables",
+      "page": "generators-iterables-callables"
+    },
+    {
+      "title": "Decorators",
+      "page": "decorators"
+    },
+    {
+      "title": "List & Tuple Comprehension. Generator Expression",
+      "page": "list-tuple-generator-comprehensions"
+    },
+    {
+      "title": "String Internals",
+      "page": "string-internals"
+    },
+    {
+      "title": "Coding Problems",
+      "page": "solving-coding-problems"
+    },
+    {
+      "title": "Sliding Window Maximum",
+      "page": "leetcode-239"
+    },
+    {
+      "title": "Dynamic Programming. Memoization",
+      "page": "dynamic-programming"
+    },
+    {
+      "title": "Mortgage Calculator",
+      "page": "mortgage-calculator"
+    },
+    {
+      "title": "Programming Languages Overview",
+      "page": "programming-languages-overview"
+    },
+    {
+      "title": "Bootcamps & Job Search",
+      "page": "bootcamps-job-search"
+    },
+    {
+      "title": "What's QA?",
+      "page": "qa"
+    },
+    {
+      "title": "Math",
+      "page": "math"
+    },
+    {
+      "title": "Misc",
+      "page": "misc"
+    }
+  ]
+}

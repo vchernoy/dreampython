@@ -1,0 +1,94 @@
+{
+  "title": "Dream on Python — русский",
+  "visibility": "public",
+  "language": "ru",
+  "navigation": [
+    {
+      "title": "Главная",
+      "page": "index"
+    },
+    {
+      "title": "Форматирование строк",
+      "page": "strings-and-string-formatting"
+    },
+    {
+      "title": "Операции + и * над числами, строками, списками и кортежами",
+      "page": "operations-plus-product-on-numbers-strings-lists-tuples"
+    },
+    {
+      "title": "Списки и кортежи",
+      "page": "lists-and-tuples"
+    },
+    {
+      "title": "Генераторы, итерируемые объекты, вызываемые объекты",
+      "page": "generators-iterables-callables"
+    },
+    {
+      "title": "Декораторы",
+      "page": "decorators"
+    },
+    {
+      "title": "List & Tuple Comprehension. Generator Expression",
+      "page": "list-tuple-generator-comprehensions"
+    },
+    {
+      "title": "Внутреннее устройство строк",
+      "page": "string-internals"
+    },
+    {
+      "title": "Решение задач программирования",
+      "page": "solving-coding-problems"
+    },
+    {
+      "title": "Sliding Window Maximum",
+      "page": "leetcode-239"
+    },
+    {
+      "title": "Динамическое программирование. Мемоизация",
+      "page": "dynamic-programming"
+    },
+    {
+      "title": "Калькулятор ипотеки",
+      "page": "mortgage-calculator"
+    },
+    {
+      "title": "Обзор языков программирования",
+      "page": "programming-languages-overview"
+    },
+    {
+      "title": "Буткемпы и поиск работы",
+      "page": "bootcamps-job-search"
+    },
+    {
+      "title": "Что такое QA?",
+      "page": "qa"
+    },
+    {
+      "title": "Математика",
+      "page": "math"
+    },
+    {
+      "title": "Разное",
+      "page": "misc"
+    }
+  ],
+  "mount": "dream-python/ru",
+  "mountTranslations": [
+    "strings-and-string-formatting",
+    "operations-plus-product-on-numbers-strings-lists-tuples",
+    "lists-and-tuples",
+    "generators-iterables-callables",
+    "decorators",
+    "list-tuple-generator-comprehensions",
+    "string-internals",
+    "solving-coding-problems",
+    "leetcode-239",
+    "dynamic-programming",
+    "mortgage-calculator",
+    "programming-languages-overview",
+    "bootcamps-job-search",
+    "qa",
+    "math",
+    "misc"
+  ]
+}

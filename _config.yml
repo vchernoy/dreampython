@@ -4,6 +4,15 @@ theme: jekyll-theme-leap-day
 plugins:
   - jekyll-katex
 
+# The ActivePress projection and its new build-only tooling are not Jekyll pages.
+# Keep the existing site and routes unchanged, without duplicate chapter copies.
+exclude:
+  - content
+  - ACTIVEPRESS.md
+  - tools/sync_activepress.py
+  - tools/activepress-pilot.mts
+  - tests/test_activepress_projection.py
+
 # Custom CSS (additional stylesheets can be added here)
 # custom_css:
 #   - /assets/css/additional.css
