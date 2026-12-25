@@ -52,20 +52,7 @@ Number of iterations: n, and (almost) on each iteration we calculate the maximum
 
 As a result, we get: n∙O(n) = O(n²).
 
-Actually, for this problem there is a faster solution, only O(n log n), and this is a huge improvement, since it will practically work like O(n).
-
-And indeed, this problem is marked in LeetCode as Hard and requires a more efficient solution than what we wrote above.
-
-Unfortunately, Python doesn't have reasonable standard tools to implement an O(n log n) solution.
-
-Yes, with Python you can fail on this question, even if you roughly know how to solve it.
-
-If interested, in the continuation there will be:
-* consider an example of ADT (abstract data types) applied to this problem;
-* write faster (but not optimal) solutions to this problem in Python: O(n √n);
-* implement an optimal solution using other programming languages: C++, Java, Rust;
-* find out which programming languages will be most effective for this problem,
-* and which programming languages will be inefficient, like Python.
+An ordered multiset can improve this to O(n log(k + 1)), but the sliding-window structure permits an even faster O(n) solution with Python's standard-library deque. We will first study the more general ADT and several interchangeable containers, then finish with a specialized monotonic deque. This also explains why choosing the right algorithm matters more than the programming language.
 
 ----
 
@@ -85,10 +72,10 @@ Formally, we need a data type (class) with the following methods:
 
 ```py
 class MaxWindow:
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         pass
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         pass
 
     def max(self) -> int:
@@ -101,13 +88,13 @@ For this abstract type, we can write a concrete implementation (even several). U
 
 ```py
 class MaxArray:
-    def __init__(self):
+    def __init__(self) -> None:
         self.values = []
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         self.values.append(val)
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         self.values.remove(val)
 
     def max(self) -> int:
@@ -146,10 +133,10 @@ Actually, little has changed, and that's good, now we have the ability to implem
 
 The two solutions, based on list and MaxWindow, differ little. But let's do a more precise analysis (for best-case and worst-case).
 
-* The first k iterations of the loop call only add, and therefore each iteration executes in O(1).
+* The first k-1 iterations call only add, and the k-th iteration additionally computes the maximum in O(k).
 * The next n-k iterations call all three methods (add, remove, max), so each iteration executes in O(k).
 
-Time Complexity of the entire loop (and solution): k∙O(1) + (n-k)∙O(k) = O(k∙(n - k)).
+Time Complexity of the entire loop: O(k + (n-k+1)∙k), bounded by O(nk).
 
 * If k is very small (k << n), then we get O(k∙n).
 * If k doesn't depend on n (k = const, k = O(1)), then we get a linear solution: O(n).
@@ -173,14 +160,14 @@ Recall that the remove and max operations of the MaxArray class require O(m) tim
 
 ```py
 class SortedArray:
-    def __init__(self):
+    def __init__(self) -> None:
         self.values: list[int] = []
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         self.values.append(val)
         self.values.sort()
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         self.values.remove(val)
         self.values.sort()
 
@@ -210,8 +197,7 @@ And everything will work, since both classes have the same set of methods, that 
 
 Note that general sorting over arbitrary data requires O(m log m). But in our case, before each call to sort(), the container elements are already almost sorted. Python uses the TimSort sorting method, which works O(m) for a sorted or almost sorted array
 
-Actually, for real data sizes, log m grows so slowly that in practice we can assume:
-O(m log m) = О(m)
+The adaptive sort can be linear here precisely because the input is already sorted except for at most one appended element; O(m log m) and O(m) are not interchangeable asymptotic bounds.
 
 Unfortunately, SortedArray won't improve the execution time of `max_sliding_window`.
 
@@ -225,13 +211,13 @@ Python standard doesn't have trees, but there is MinHeap. To make Max from Min, 
 import heapq
 
 class MaxHeap:
-    def __init__(self):
+    def __init__(self) -> None:
         self.values: list[int] = []
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         heapq.heappush(self.values, -val)
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         self.values.remove(-val)
         heapq.heapify(self.values)
 
@@ -248,7 +234,7 @@ In the remove method, we don't know how to quickly remove an element from the he
 
 With such an implementation, operations add and remove will take O(log m), and max will be very fast: О(1). And then the execution time of `max_sliding_window` will significantly improve, to O(n log k).
 
-The idea is good, but definitely not in 15 minutes: you need to know how to implement MaxHeap on trees (not arrays) and combine with `dict`.
+The idea is good, but an indexed binary heap can use an array plus a dictionary mapping values to heap positions; handling duplicate values needs care.
 
 The same Time Complexity can be achieved using Searching Trees, but they are not available in Python standard, and their implementation is also non-trivial.
 
@@ -265,13 +251,13 @@ In Python, Multiset can be implemented using Counter (created based on dict), wh
 import collections
 
 class MaxCount:
-    def __init__(self):
+    def __init__(self) -> None:
         self.counts: collections.Counter[int] = collections.Counter()
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         self.counts[val] += 1
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         self.counts[val] -= 1
         if self.counts[val] == 0:
             del self.counts[val]
@@ -288,7 +274,7 @@ This approach also doesn't improve the speed of `max_sliding_window`, but can gi
 
 ### Buckets
 
-In the problem condition, it's stated that number values are in the range from -10,000 to 10,000. Let's divide this range into 200 buckets, each covering a range of 100 values.
+In the problem condition, it's stated that number values are in the range from -10,000 to 10,000. Let's divide this range into 201 buckets, each covering a range of 100 values.
 
 * Bucket with index 0: -10,000..-9,901
 * Bucket with index 1: -9,900..-9,801
@@ -300,7 +286,7 @@ In the problem condition, it's stated that number values are in the range from -
 * Bucket with index 199: 9,900..9,999
 * Bucket with index 200: 10,000..10,099
 
-Actually there will be one more bucket (201), but that's not important.
+There are 201 buckets indexed from 0 to 200 inclusive.
 
 Finding the maximum value consists of two steps:
 1. find a non-empty bucket with maximum index and
@@ -310,7 +296,7 @@ Finding the maximum value consists of two steps:
 import collections
 
 class BucketCount:
-    def __init__(self):
+    def __init__(self) -> None:
         self.MIN = -10 ** 4
         self.MAX = 10 ** 4
         self.CAP = 100
@@ -319,11 +305,11 @@ class BucketCount:
         self.buckets: tuple[collections.Counter[int], ...] \
             = tuple(collections.Counter() for _ in range(self.NUM_BUCKETS))
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         idx = (val - self.MIN) // self.CAP
         self.buckets[idx][val] += 1
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         idx = (val - self.MIN) // self.CAP
         self.buckets[idx][val] -= 1
 
@@ -401,7 +387,7 @@ The C++ standard library provides the `multiset` container, based on BST (Binary
 
 Multiset allows duplicates, and gives access to elements in O(log m), where m is the number of elements in `multiset`.
 
-Time Complexity of the C++ solution is much better than the fast Python solution (О(n log k) vs O(n √n)). Moreover, the C++ solution is about 3 times shorter than the Python solution.
+For this general multiset interface, the C++ standard library provides a compact O(n log(k + 1)) solution. The specialized Python deque below is O(n), independent of the window size.
 
 **Did this surprise you?**
 
@@ -468,3 +454,29 @@ public int[] maxSlidingWindow(int[] nums, int k) {
 
 * Time Complexity: O(n log k)
 
+
+
+## Sliding Window Maximum. Part 6: Monotonic Deque in Python
+
+A sliding window removes items in age order. We do not need an arbitrary multiset: keep indices in a deque with their values in nonincreasing order. Remove expired indices at the front and discard smaller or equal values from the back: the newer value is at least as large and remains available longer. The front is the maximum whenever the window is full.
+
+```py
+from collections import deque
+
+def max_sliding_window(nums: list[int], k: int) -> list[int]:
+    candidates: deque[int] = deque()
+    result: list[int] = []
+
+    for i, value in enumerate(nums):
+        if candidates and candidates[0] <= i - k:
+            candidates.popleft()
+        while candidates and nums[candidates[-1]] <= value:
+            candidates.pop()
+        candidates.append(i)
+        if i >= k - 1:
+            result.append(nums[candidates[0]])
+
+    return result
+```
+
+Each index is appended once and removed at most once; all iterations including the inner while loop take O(n) time in total. The deque holds at most k indices, so auxiliary space is O(k) (the result takes O(n-k+1)). Assumes the problem's 1 ≤ k ≤ n.

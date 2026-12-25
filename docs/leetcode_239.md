@@ -52,20 +52,7 @@ def max_sliding_window(nums: list[int], k: int) -> list[int]:
 
 В результате, получаем: n∙O(n) = O(n²).
 
-На самом деле для этой задачи есть более быстрое решение, всего О(n log n), а это огромное улучшение, поскольку практически будет работать как O(n).
-
-И действительно, эта задачка помечена в LeetCode как Hard и требует более эффективного решения, чем то что мы записали выше.
-
-К сожалению, в Python нет разумных стандартных средств, чтобы реализовать O(n log n) решение.
-
-Да, с Python можно пролететь на этом вопросе, даже если примерно знаете как решать.
-
-Если интересно, в продолжении будет следующее:
-* рассмотрим пример ADT (abstract data types) применительно к этой задаче;
-* напишем более быстрые (но не оптимальные) решения этой задачи на Python: O(n √n);
-* реализуем оптимальное решение используя другие языки программирования: C++, Java, Rust;
-* узнаем, какие из языков программирования будут наиболее эффективны для этой задачи,
-* а, какие языки программирования будут неэффективны, как Python.
+Упорядоченный multiset позволяет получить O(n log(k + 1)), но структура скользящего окна допускает ещё более быстрое решение O(n) с помощью deque из стандартной библиотеки Python. Сначала рассмотрим общий ADT и несколько взаимозаменяемых контейнеров, а затем специализированную монотонную очередь. Этот пример показывает, почему выбор алгоритма важнее выбора языка.
 
 ----
 
@@ -85,10 +72,10 @@ ADT определяет операции, а не то как они должн
 
 ```py
 class MaxWindow:
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         pass
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         pass
 
     def max(self) -> int:
@@ -101,13 +88,13 @@ class MaxWindow:
 
 ```py
 class MaxArray:
-    def __init__(self):
+    def __init__(self) -> None:
         self.values = []
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         self.values.append(val)
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         self.values.remove(val)
 
     def max(self) -> int:
@@ -145,10 +132,10 @@ def max_sliding_window(nums: list[int], k: int) -> list[int]:
 
 Два решения, на основе list и MaxWindow мало чем отличаются. Но давайте сделаем более точный анализ (для best-case и worst-case).
 
-* Первые k итераций цикла вызывают только add, а следовательно каждая итерация выполняется за O(1).
+* Первые k-1 итераций вызывают только add, а на k-й итерации дополнительно вычисляется максимум за O(k).
 * Следующие n-k итераций вызывают все три метода (add, remove, max), поэтому каждая итерация выполняются за O(k).
 
-Time Complexity всего цикла (и решения): k∙O(1) + (n-k)∙O(k) = O(k∙(n - k)).
+Time Complexity всего цикла: O(k + (n-k+1)∙k), верхняя граница O(nk).
 
 * Если k очень маленькое (k << n), то получим O(k∙n).
 * Если k не зависит от n (k = const, k = O(1)), то получим линейное решение: O(n).
@@ -172,14 +159,14 @@ Time Complexity всего цикла (и решения): k∙O(1) + (n-k)∙O(
 
 ```py
 class SortedArray:
-    def __init__(self):
+    def __init__(self) -> None:
         self.values: list[int] = []
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         self.values.append(val)
         self.values.sort()
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         self.values.remove(val)
         self.values.sort()
 
@@ -209,8 +196,7 @@ Time Complexity:
 
 Заметим, что общий метод сортировки над произвольными данными требует O(m log m). Но в нашем случае, до каждого вызова sort() элементы контейнера уже почти упорядоченны. Python использует метод сортировки TimSort, который работает O(m) для отсортированного или почти отсортированного массива
 
-На самом деле, для размеров реальных данных, log m растёт так медленно, что на практике можно полагать, что:
-O(m log m) = О(m)
+Адаптивная сортировка здесь может работать за O(m), поскольку вход уже упорядочен, за исключением максимум одного добавленного элемента. Асимптотические оценки O(m log m) и O(m) не равнозначны.
 
 К сожалению, SortedArray не улучшит время работы `max_sliding_window`.
 
@@ -224,13 +210,13 @@ O(m log m) = О(m)
 import heapq
 
 class MaxHeap:
-    def __init__(self):
+    def __init__(self) -> None:
         self.values: list[int] = []
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         heapq.heappush(self.values, -val)
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         self.values.remove(-val)
         heapq.heapify(self.values)
 
@@ -247,7 +233,7 @@ Time Complexity:
 
 У такой реализации операции add и remove будут занимать O(log m), а max будет очень быстрой: О(1). И тогда время работы `max_sliding_window` существенно улучшится, до O(n log k).
 
-Идея хорошая, но точно не на 15 мин: нужно знать как реализовать MaxHeap на деревьях (а не массивах) и скомбинировать с `dict`.
+Идея хорошая, но требует реализации индексированной бинарной кучи: массива и словаря позиций элементов. При этом надо аккуратно учитывать дубликаты.
 
 Такой же Time Complexity можно добиться и с использованием Searching Trees, но они недоступны в стандарте Python, и их реализация тоже нетривиальна.
 
@@ -264,13 +250,13 @@ Time Complexity:
 import collections
 
 class MaxCount:
-    def __init__(self):
+    def __init__(self) -> None:
         self.counts: collections.Counter[int] = collections.Counter()
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         self.counts[val] += 1
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         self.counts[val] -= 1
         if self.counts[val] == 0:
             del self.counts[val]
@@ -287,7 +273,7 @@ Time Complexity:
 
 ### Buckets
 
-В условии задачи указано, что значения чисел находятся в пределах от -10,000 до 10,000. Разделим этот диапазон на 200 корзин, каждая покроет диапазон в 100 значений.
+В условии задачи указано, что значения чисел находятся в пределах от -10,000 до 10,000. Разделим этот диапазон на 201 корзину, каждая покроет диапазон в 100 значений.
 
 * Корзина с индексом 0: -10,000..-9,901
 * Корзина с индексом 1: -9,900..-9,801
@@ -299,7 +285,7 @@ Time Complexity:
 * Корзина с индексом 199: 9,900..9,999
 * Корзина с индексом 200: 10,000..10,099
 
-На самом деле корзин будет на одну больше (201), но это не важно.
+Всего 201 корзина, с индексами от 0 до 200 включительно.
 
 Поиск максимального значения состоит из двух шагов:
 1. ищем не пустую корзину с максимальным индексом и
@@ -309,7 +295,7 @@ Time Complexity:
 import collections
 
 class BucketCount:
-    def __init__(self):
+    def __init__(self) -> None:
         self.MIN = -10 ** 4
         self.MAX = 10 ** 4
         self.CAP = 100
@@ -318,11 +304,11 @@ class BucketCount:
         self.buckets: tuple[collections.Counter[int], ...] \
             = tuple(collections.Counter() for _ in range(self.NUM_BUCKETS))
 
-    def add(self, val: int):
+    def add(self, val: int) -> None:
         idx = (val - self.MIN) // self.CAP
         self.buckets[idx][val] += 1
 
-    def remove(self, val: int):
+    def remove(self, val: int) -> None:
         idx = (val - self.MIN) // self.CAP
         self.buckets[idx][val] -= 1
 
@@ -400,7 +386,7 @@ std::vector<int> max_sliding_window(std::vector<int>& nums, int k) {
 
 Multiset позволяет дубликаты, и даёт доступ к элементам за O(log m), где m — количество элементов в `multiset`.
 
-Time Complexity решения на C++ гораздо лучше, чем у быстрого решения на Python (О(n log k) против O(n √n)). Причём решение на C++ раза в 3 короче решения на Python.
+Для общего интерфейса multiset в стандартной библиотеке C++ есть компактное решение O(n log(k + 1)). Специализированная очередь deque в Python в конце статьи даёт O(n).
 
 **Удивило ли вас это?**
 
@@ -466,3 +452,29 @@ public int[] maxSlidingWindow(int[] nums, int k) {
 ```
 
 * Time Complexity: O(n log k)
+
+
+## Sliding Window Maximum. Часть 6: Монотонная очередь в Python
+
+Из скользящего окна элементы удаляются в порядке их появления. Вместо произвольного multiset храним в deque индексы, значения которых идут по невозрастанию. С начала удаляем вышедшие из окна индексы, с конца — меньшие или равные значения: новое значение не меньше и останется в окне дольше. Когда окно заполнено, максимум находится в начале очереди.
+
+```py
+from collections import deque
+
+def max_sliding_window(nums: list[int], k: int) -> list[int]:
+    candidates: deque[int] = deque()
+    result: list[int] = []
+
+    for i, value in enumerate(nums):
+        if candidates and candidates[0] <= i - k:
+            candidates.popleft()
+        while candidates and nums[candidates[-1]] <= value:
+            candidates.pop()
+        candidates.append(i)
+        if i >= k - 1:
+            result.append(nums[candidates[0]])
+
+    return result
+```
+
+Каждый индекс добавляется один раз и удаляется не более одного раза, поэтому все итерации вместе с внутренним while выполняются за O(n). В очереди не более k индексов: дополнительная память O(k), не считая списка результата O(n-k+1). Предполагаем 1 ≤ k ≤ n, как в условии задачи.

@@ -4,72 +4,75 @@
 
 Что делают все эти функции?
 ```py
-def N(n):
+def N(n: int) -> int:
     return N(n-1) + 1 if n > 0 else N(n+1) - 1 if n < 0 else 0
 ```
 ```py
-def X(n):
+def X(n: int) -> str:
     return X(n-1) + 'x' if n > 0 else ''
 ```
 ```py
-def S(n):
+def S(n: int) -> int:
     return S(n-1) + n if n > 0 else 0
 ```
 ```py
-def LN(s):
+def LN(s: str) -> int:
     return LN(s[1:]) + 1 if s else 0
 ```
 ```py
-def SM(values):
+def SM(values: list[int]) -> int:
     return values[0] + SM(values[1:]) if values else 0
 ```
 ```py
-def FC(n):
+def FC(n: int) -> int:
     return n * FC(n-1) if n > 0 else 1
 ```
 ```py
-def PR(values):
+def PR(values: list[int]) -> int:
     return values[0] * PR(values[1:]) if values else 1
 ```
 ```py
-def MN(values):
+def MN(values: list[int]) -> int:
     return min(values[0], MN(values[1:])) if len(values) > 1 else values[0]
 ```
 ```py
-def PW(x, n):
+def PW(x: float, n: int) -> float:
     return x * PW(x, n-1) if n > 0 else 1 / PW(x, -n) if n < 0 else 1
 ```
 ```py
-def AN(values):
+def AN(values: list[bool]) -> bool:
     return bool(values) and (values[0] or AN(values[1:]))
 ```
 ```py
-def INC(values):
+def INC(values: list[int]) -> list[int]:
     return [values[0]+1, *INC(values[1:])] if values else []
 ```
 ```py
-def JN(words):
-    return words[0] + ',' + JN(words[1:]) if len(words) > 1 else words[0]
+def JN(words: list[str]) -> str:
+    return words[0] + ',' + JN(words[1:]) if len(words) > 1 else words[0] if words else ''
 ```
 
 Когда выучил хвостовую рекурсию (tail recursion)
 
 Сравните эти варианты, с аналогичными выше.
 ```py
-def SM(values, acc=0):
+def SM(values: list[int], acc: int = 0) -> int:
     return acc if not values else SM(values[1:], acc+values[0])
 ```
 ```py
-def FC(n, acc=1):
+def FC(n: int, acc: int = 1) -> int:
     return acc if n <= 1 else FC(n-1, acc=acc*n)
 ```
 ```py
-def AN(values, acc=False):
+def AN(values: list[bool], acc: bool = False) -> bool:
     return acc if acc or not values else AN(values[1:], acc=bool(values[0]))
 ```
 ```py
-def JN(words, acc=''):
-    return acc if not words else JN(words[1:], acc=(f'{acc},' if acc else '') + words[0])
+def JN(words: list[str], acc: str | None = None) -> str:
+    if not words:
+        return acc if acc is not None else ''
+    next_acc = words[0] if acc is None else f'{acc},{words[0]}'
+    return JN(words[1:], acc=next_acc)
 ```
 
 Хвостовая рекурсия ⏤ это такой вид рекурсии, когда рекурсивный вызов происходит в качестве самой последней команды. Хвостовая рекурсия хороша тем, что её легко можно простым циклом. Некоторые виды не хвостовых рекурсий можно легко переделать в хвостовые.
@@ -79,6 +82,8 @@ def JN(words, acc=''):
 Какие Time и Space Complexities у каждой из этих функций?
 
 ---
+
+В примерах рекурсии предполагаются целые числа, неотрицательные аргументы факториала, непустой список для MN и небольшие входные данные: Python не устраняет хвостовые вызовы, а срезы выделяют память.
 
 ## LeetCode/Medium 77. Combinations
 
@@ -120,7 +125,7 @@ https://leetcode.com/problems/combinations/description/
 
 Допустим функция `gen(n, k)`, которую нам нужно написать, умеет генерировать все комбинации для параметров `(n, k)`. Примерный план действий:
 
-Сгенерируем все комбинации, каждая состоит из k чисел из диапазона от 1 до n-1, то есть вызываем `gen(n, k-1)`.
+Сгенерируем все комбинации, каждая состоит из k чисел из диапазона от 1 до n-1, то есть вызываем `gen(n-1, k)`.
 
 Сгенерируем все комбинации, каждая состоит из k-1 чисел из диапазона от 1 до n-1 (`gen(n-1,k-1)`), но к каждой комбинации "добавим" число n.
 
@@ -131,13 +136,13 @@ from functools import cache
 
 def combine(n: int, k: int) -> list[list[int]]:
     @cache 
-    def gen(n: int, k: int):
-        if n < 0:
+    def gen(n: int, k: int) -> list[list[int]]:
+        if k < 0 or k > n:
             return []
         if k == 0:
             return [[]]
 
-        res = gen(n-1, k)            
+        res = gen(n-1, k)[:]
         for t in gen(n-1, k-1):
             res.append([*t, n])
             
@@ -145,7 +150,7 @@ def combine(n: int, k: int) -> list[list[int]]:
 
     return gen(n, k)
 ```
-Поскольку функция `gen` вызывает себя (рекурсивно), то обязательно нужно обработать крайние случаи: `k=0` или `n < 0`.
+Поскольку функция `gen` вызывает себя (рекурсивно), то обязательно нужно обработать крайние случаи: `k=0` или `k` вне диапазона от 0 до `n`. Копируем закэшированный список перед добавлением элементов, чтобы не изменять результаты предыдущих подзадач. Остальные варианты предполагают 0 ≤ k ≤ n.
 
 `[*t, n]` ⏤ распаковывает комбинацию из k-1 чисел и добавляет k-ое число. Например, если `t=[1,2]` и `n=5`, то `[*t, n]` создаст `[1,2,5]`.
 
@@ -156,9 +161,9 @@ def combine(n: int, k: int) -> list[list[int]]:
 ```py
 from functools import cache
 
-def combine(n: int, k: int) -> list[list[int]]:
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
     @cache
-    def gen(n: int, k: int):
+    def gen(n: int, k: int) -> list[tuple[int, ...]]:
         if k == 0 or n == k:
             return [tuple(range(1, k+1))]
 
@@ -170,9 +175,9 @@ def combine(n: int, k: int) -> list[list[int]]:
 ```py
 from functools import cache
 
-def combine(n: int, k: int) -> list[list[int]]:
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
     @cache
-    def gen(n: int, k: int):
+    def gen(n: int, k: int) -> list[tuple[int, ...]]:
         return gen(n-1, k) + [(*t, n) for t in gen(n-1, k-1)] if k not in (0, n) else [tuple(range(1, k+1))]
     return gen(n, k)
 ```
@@ -182,8 +187,10 @@ def combine(n: int, k: int) -> list[list[int]]:
 С генератором, Memoization не будет работать корректно (почему?).
 
 ```py
-def combine(n: int, k: int):
-    def gen(n: int, k: int):
+from collections.abc import Iterable
+
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
+    def gen(n: int, k: int) -> Iterable[tuple[int, ...]]:
         if k == 0 or n == k:
             yield tuple(range(1, k+1))
             return
@@ -200,9 +207,10 @@ def combine(n: int, k: int):
 Два цикла for можно объединить в один. Воспользуемся функцией itertools.chain, которая склеивает несколько iterables в один:
 ```py
 from itertools import chain
+from collections.abc import Iterable
 
-def combine(n: int, k: int):
-    def gen(n: int, k: int):
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
+    def gen(n: int, k: int) -> Iterable[tuple[int, ...]]:
         if k == 0 or n == k:
             yield tuple(range(1, k+1))
             return            
@@ -216,9 +224,10 @@ def combine(n: int, k: int):
 
 ```py
 from itertools import chain
+from collections.abc import Iterable
 
-def combine(n: int, k: int):
-    def gen(n: int, k: int):
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
+    def gen(n: int, k: int) -> Iterable[tuple[int, ...]]:
         if k == 0 or n == k:
             return (tuple(range(1, k+1)),)
 
@@ -231,7 +240,7 @@ def combine(n: int, k: int):
 ```py
 from itertools import combinations
 
-def combine(n: int, k: int) -> list[tuple[int]]:
+def combine(n: int, k: int) -> list[tuple[int, ...]]:
     return list(combinations(range(1, n+1), k))
 ```
 
@@ -311,7 +320,7 @@ def num_distinct(s: str, t: str) -> int:
 * Как и в других примерах, внутренняя функция основана на рекурсии, которую мы описали выше.
 * Обязательно ставим обработку крайних случаев: если t пустая, то ответ 1, а если t длиннее s, то ответ 0.
 * Запоминаем (кэшируем) результаты вычислений используя декоратор: functools.cache (Memoization).
-* До запуска рекурсии проверяем, если s содержит все буквы t, иначе сразу ответ 0. Для этой цели отлично сработает multi-set: `itertools.Counter`.
+* До запуска рекурсии проверяем, если s содержит все буквы t, иначе сразу ответ 0. Для этой цели отлично сработает multi-set: `collections.Counter`.
 
 Можно в одну строчку?
 
@@ -368,7 +377,7 @@ def num_distinct(s: str, t: str) -> int:
 from collections import Counter
 
 def num_distinct(s: str, t: str) -> int:
-    if Counter(s) < Counter(t):
+    if not Counter(s) >= Counter(t):
         return 0
 
     F = [[0] * len(t) + [1] for _ in range(len(s)+1)]
@@ -657,7 +666,7 @@ https://leetcode.com/problems/unique-binary-search-trees-ii/
 
 ```py
 class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
+    def __init__(self, val: int = 0, left: 'TreeNode | None' = None, right: 'TreeNode | None' = None) -> None:
         self.val = val
         self.left = left
         self.right = right
