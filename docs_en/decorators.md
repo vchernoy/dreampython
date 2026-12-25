@@ -57,7 +57,7 @@ The decorator wraps the call to some_func in another function `call_it`, which o
 * resulting value: `ret`.
 
 Note that `call_it()` packs all received parameters into a tuple: args. 
-And then, unpacks the tuple when passing parameters to the function `some_func()`. These teaching wrappers accept positional arguments only; the return type variable R preserves the result type, while the callable argument list is intentionally unspecified.
+And then, unpacks the tuple when passing parameters to the function `some_func()`. These teaching wrappers accept positional arguments only; the return type variable R preserves the result type, while the callable argument list is intentionally unspecified. The logger assumes a named function or callable with a __name__ attribute, which not every callable object has.
 
 Code: https://onlinegdb.com/kML69mab7
 
