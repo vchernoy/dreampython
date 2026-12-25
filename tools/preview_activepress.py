@@ -8,7 +8,7 @@ import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON_FENCE = re.compile(r"^```py[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
+PYTHON_FENCE = re.compile(r"^```(?:py|python)[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 CURRENCY = re.compile(r"(?<!\\)\$(?=\d)")
 OPENING_FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 SOURCE_LINK = "https://github.com/vchernoy/dreampython/blob/main/string_internals/tstr.py"

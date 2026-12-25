@@ -1,0 +1,87 @@
+name: ActivePress isolated highlighting pilot
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: book
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: vchernoy/course-platform
+          ref: 7fb905c8d6000fe8a47a9a78259e55062d014b0e
+          path: platform
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - name: Install pinned platform and browser
+        working-directory: platform
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Create isolated Git source and fresh platform-owned proof
+        working-directory: platform
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/dream-github/vchernoy/dreampython.git"
+          mkdir -p "$fixture"
+          git -C "$fixture" init -b pilot
+          cp -R ../book/content "$fixture/content"
+          git -C "$fixture" add content
+          git -C "$fixture" -c user.name=Pilot -c user.email=pilot@example.test -c commit.gpgsign=false commit -m "Synthetic pilot source"
+          cat > config/sources.yaml <<'EOF'
+          customers:
+            - id: dream-pilot
+              sources:
+                - id: dream-python-content
+                  repo: vchernoy/dreampython
+                  ref: pilot
+          EOF
+          # Project-scoped environment rewrites GitHub URL to the synthetic local fixture;
+          # no token or other customer sources are present.
+          SOURCES_STRICT=1 GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="url.file://$RUNNER_TEMP/dream-github/.insteadOf" \
+            GIT_CONFIG_VALUE_0="https://github.com/" \
+            npm run sync:sources
+          # The production allowlist is empty. Approve ONLY this disposable checkout's
+          # exact synthetic source tuple (not the real repository's main branch).
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("lib/site-python-trust.ts")
+          original = p.read_text()
+          marker = "const TRUSTED_SITES: readonly TrustedPythonSite[] = [];"
+          assert original.count(marker) == 1
+          entries = ('const TRUSTED_SITES: readonly TrustedPythonSite[] = [\n'
+                     '  { site: "dream-python", customer: "dream-pilot", sourceId: "dream-python-content", sourceType: "github", repo: "vchernoy/dreampython", ref: "pilot" },\n'
+                     '  { site: "dream-python-ru", customer: "dream-pilot", sourceId: "dream-python-content", sourceType: "github", repo: "vchernoy/dreampython", ref: "pilot" },\n'
+                     '];')
+          p.write_text(original.replace(marker, entries))
+          PY
+      - name: Check actual approved compiler, reader host and preview
+        working-directory: platform
+        env:
+          DREAM_BOOK: ${{ github.workspace }}/book
+          DREAM_REPORT: ${{ runner.temp }}/dream-pilot-report
+        run: |
+          cp ../book/tools/activepress-pilot.mts dream-pilot.mts
+          npx tsx --conditions=import dream-pilot.mts
+      - name: Keep the isolated browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dream-python-isolated-pilot
+          path: ${{ runner.temp }}/dream-pilot-report
+          if-no-files-found: warn
