@@ -71,5 +71,58 @@
       "title": "Misc",
       "page": "misc"
     }
-  ]
+  ],
+  "pages": {
+    "index": {
+      "canonical": "https://dreampython.vchernoy.xyz/README_EN.html"
+    },
+    "strings-and-string-formatting": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/strings_and_string_formatting.html"
+    },
+    "operations-plus-product-on-numbers-strings-lists-tuples": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/operations_plus_product_on_numbers_strings_lists_tuples.html"
+    },
+    "lists-and-tuples": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/lists_and_tuples.html"
+    },
+    "generators-iterables-callables": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/generators_iterables_callables.html"
+    },
+    "decorators": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/decorators.html"
+    },
+    "list-tuple-generator-comprehensions": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/list_tuple_generator_comprehensions.html"
+    },
+    "string-internals": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/string_internals.html"
+    },
+    "solving-coding-problems": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/solving_coding_problems.html"
+    },
+    "leetcode-239": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/leetcode_239.html"
+    },
+    "dynamic-programming": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/dynamic_programming.html"
+    },
+    "mortgage-calculator": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/mortgage_calculator.html"
+    },
+    "programming-languages-overview": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/programming_languages_overview.html"
+    },
+    "bootcamps-job-search": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/bootcamps_job_search.html"
+    },
+    "qa": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/qa.html"
+    },
+    "math": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/math.html"
+    },
+    "misc": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs_en/misc.html"
+    }
+  }
 }

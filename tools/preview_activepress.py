@@ -12,6 +12,9 @@ PYTHON_FENCE = re.compile(r"^```(?:py|python)[ \t]*\n(.*?)^```[ \t]*$", re.M | r
 CURRENCY = re.compile(r"(?<!\\)\$(?=\d)")
 OPENING_FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 SOURCE_LINK = "https://github.com/vchernoy/dreampython/blob/main/string_internals/tstr.py"
+# During the public ActivePress rollout, keep the original Jekyll copy preferred for search.
+# These are the original deployed .html paths, not the new hyphenated slugs.
+LEGACY_ORIGIN = "https://dreampython.vchernoy.xyz"
 
 
 def convert(source: str, chapter: str) -> str:
@@ -59,6 +62,7 @@ def build_preview(output: Path, *, raw: bool = False) -> None:
         pages.mkdir(parents=True)
         index_title = "Home" if language == "en" else "Главная"
         nav = [{"title": index_title, "page": "index"}]
+        settings = {"index": {"canonical": f"{LEGACY_ORIGIN}/{Path(readme).stem}.html"}}
         chapter_links = re.findall(r"\[([^\]]+)\]\(" + source_dir + r"/([^/)]+\.md)\)", (ROOT / readme).read_text())
         found = {name for _, name in chapter_links}
         if found != {p.name for p in (ROOT / source_dir).glob("*.md")} or len(chapter_links) != len(found):
@@ -68,8 +72,10 @@ def build_preview(output: Path, *, raw: bool = False) -> None:
             chapter = Path(filename).stem
             page = chapter.replace("_", "-")
             nav.append({"title": chapter_title, "page": page})
+            settings[page] = {"canonical": f"{LEGACY_ORIGIN}/{source_dir}/{chapter}.html"}
             (pages / f"{page}.mdx").write_text(source if raw else convert(source, chapter), encoding="utf-8")
-        meta: dict = {"title": title, "visibility": "public", "language": language, "navigation": nav}
+        meta: dict = {"title": title, "visibility": "public", "language": language,
+                      "navigation": nav, "pages": settings}
         public_base = "/s/dream-python" if language == "en" else "/s/dream-python/ru"
         other = "[Русский](/s/dream-python/ru)" if language == "en" else "[English](/s/dream-python)"
         if language == "ru":

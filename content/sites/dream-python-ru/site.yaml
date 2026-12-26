@@ -72,6 +72,59 @@
       "page": "misc"
     }
   ],
+  "pages": {
+    "index": {
+      "canonical": "https://dreampython.vchernoy.xyz/README_RU.html"
+    },
+    "strings-and-string-formatting": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/strings_and_string_formatting.html"
+    },
+    "operations-plus-product-on-numbers-strings-lists-tuples": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/operations_plus_product_on_numbers_strings_lists_tuples.html"
+    },
+    "lists-and-tuples": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/lists_and_tuples.html"
+    },
+    "generators-iterables-callables": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/generators_iterables_callables.html"
+    },
+    "decorators": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/decorators.html"
+    },
+    "list-tuple-generator-comprehensions": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/list_tuple_generator_comprehensions.html"
+    },
+    "string-internals": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/string_internals.html"
+    },
+    "solving-coding-problems": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/solving_coding_problems.html"
+    },
+    "leetcode-239": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/leetcode_239.html"
+    },
+    "dynamic-programming": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/dynamic_programming.html"
+    },
+    "mortgage-calculator": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/mortgage_calculator.html"
+    },
+    "programming-languages-overview": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/programming_languages_overview.html"
+    },
+    "bootcamps-job-search": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/bootcamps_job_search.html"
+    },
+    "qa": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/qa.html"
+    },
+    "math": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/math.html"
+    },
+    "misc": {
+      "canonical": "https://dreampython.vchernoy.xyz/docs/misc.html"
+    }
+  },
   "mount": "dream-python/ru",
   "mountTranslations": [
     "strings-and-string-formatting",
