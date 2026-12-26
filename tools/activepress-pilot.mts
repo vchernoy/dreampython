@@ -19,7 +19,10 @@ import { compileSitePageMdx } from "./lib/mdx-site-compile";
 import { serializeSiteMdxPreviewHtml } from "./lib/mdx-site-preview-serialize";
 import { approvedPythonSite } from "./lib/site-python-trust";
 import { buildSiteMounts } from "./lib/build-site-mounts";
-import { loadSitePageSource } from "./lib/sites";
+import { loadSite, loadSitePageSource, sitePageSlugsOnDisk } from "./lib/sites";
+import { siteSearchLinks } from "./lib/site-canonical";
+import { indexablePaths } from "./lib/sitemap";
+import { sitePageView, SIGNED_OUT_SITE_VIEWER } from "./lib/site-access";
 import { buildPythonHighlight } from "./scripts/build-python-highlight.mts";
 import { PYTHON_ASSET_PATH } from "./lib/site-python-assets";
 import { PythonHighlightApp } from "./tests/browser/python-highlight-app";
@@ -62,6 +65,30 @@ const mounts = buildSiteMounts(Date.now(), (site, problem) => mountProblems.push
 assert.deepEqual(mountProblems, []);
 assert.equal(Object.keys(mounts.routes).length, 17);
 assert.equal(Object.keys(mounts.languages).length, 32);
+
+// Canonical preferences must not break public routing/mounts. Use the real
+// platform's metadata and sitemap policy, not a parallel implementation.
+const legacy = "https://dreampython.vchernoy.xyz";
+const seoSources = LANGS.map(([site, folder, lang]) => {
+  const meta = loadSite(site), pages = sitePageSlugsOnDisk(site);
+  assert.equal(meta.visibility, "public");
+  const expected = new Map([["index", legacy + "/README_" + lang.toUpperCase() + ".html"]]);
+  for (const filename of fs.readdirSync(path.join(book, folder)).filter(f => f.endsWith(".md"))) {
+    const chapter = filename.slice(0, -3);
+    expected.set(chapter.replaceAll("_", "-"), legacy + "/" + folder + "/" + chapter + ".html");
+  }
+  assert.equal(pages.length, 17);
+  assert.deepEqual([...expected.keys()].sort(), [...pages].sort());
+  for (const page of pages) {
+    assert.equal(meta.pages?.[page]?.canonical, expected.get(page));
+    assert.equal(sitePageView(meta, page, SIGNED_OUT_SITE_VIEWER, Date.now())?.indexable, true);
+    // External canonical leaves no hreflang pair, but the actual language routes remain.
+    assert.deepEqual(siteSearchLinks(site, page, meta), { canonical: expected.get(page) });
+  }
+  return { slug: site, meta, pages };
+});
+assert.deepEqual(indexablePaths({ offerings: [], sites: seoSources }, Date.now()), ["/"]);
+console.log("ACTUAL SEO: 34 public pages, matching legacy canonical, no duplicate sitemap entries or hreflang; mounted routes preserved");
 
 for (const [site, folder, lang] of LANGS) {
   assert.equal(approvedPythonSite(site), true, "Actual fresh-source approval must pass");
